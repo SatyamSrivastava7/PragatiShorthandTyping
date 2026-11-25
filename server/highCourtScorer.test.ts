@@ -39,9 +39,28 @@ function alignmentFor(type: "typing" | "pitman" | "shorthand", original: string,
 
 {
   const result = scoreHighCourtTest("shorthand", "One, two.\n\nThree", "One two\nThree");
+  assert.equal(result.fullMistakes, 1);
+  assert.equal(result.halfMistakes, 1);
+  assert.equal(alignmentFor("shorthand", "One, two.\n\nThree", "One two\nThree")[1].errorType, "full");
+}
+
+{
+  const result = scoreHighCourtTest("shorthand", "One, two", "One. two");
   assert.equal(result.fullMistakes, 0);
-  assert.equal(result.halfMistakes, 2);
-  assert.equal(alignmentFor("shorthand", "One, two.\n\nThree", "One two\nThree")[1].errorType, "half");
+  assert.equal(result.halfMistakes, 1, "comma/full-stop swap is half-weighted");
+  assert.equal(result.marks, 199.8);
+}
+
+{
+  const missing = scoreHighCourtTest("shorthand", "One. two", "One two");
+  assert.equal(missing.fullMistakes, 1, "a skipped full stop is full-weighted");
+  assert.equal(missing.halfMistakes, 0);
+  assert.equal(missing.marks, 199.6);
+
+  const extra = scoreHighCourtTest("shorthand", "One two", "One. two");
+  assert.equal(extra.fullMistakes, 1, "an inserted full stop is full-weighted");
+  assert.equal(extra.halfMistakes, 0);
+  assert.equal(extra.marks, 199.6);
 }
 
 {

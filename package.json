@@ -12,6 +12,7 @@
     "results:recalculate:shorthand": "tsx server/scripts/regenerate-results.ts --shorthand --limit=50",
     "results:recalculate:high-court-formatting": "tsx server/scripts/recalculate-high-court-formatting.ts",
     "test:high-court": "tsx server/highCourtScorer.test.ts",
+    "test:shorthand-metrics": "tsx client/src/lib/shorthandMetrics.test.ts",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {

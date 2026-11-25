@@ -1,4 +1,4 @@
-- [Text comparison architecture](text-comparison-architecture.md) — one shared normalizeForComparison/alignment pipeline powers all test types (typing/shorthand/allahabad-hc/pitman), scoring, review, and PDF.
+- [Text comparison architecture](text-comparison-architecture.md) — legacy tests share client metrics; High Court has an independent server scorer and must be updated separately.
 - [Shorthand result backfill](regenerate-results-script.md) — uses the shared scorer, defaults to dry-run, and requires an explicit target and --apply to write.
 - [High Court assessment isolation](high-court-assessment-isolation.md) — High Court is a separate English-only assessment domain and must not share legacy tests, scoring, results, or PDFs.
 - [Legacy content audio data](legacy-content-audio.md) — keep the old content media column until its remaining values are explicitly reviewed for deletion.

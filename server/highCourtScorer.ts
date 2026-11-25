@@ -95,6 +95,22 @@ function isPunctuationOnlyDifference(original: string, typed: string): boolean {
     normalizeComparisonToken(original) !== normalizeComparisonToken(typed);
 }
 
+function punctuationCounts(value: string) {
+  const normalized = value.replace(/\.\.\./g, "…");
+  return {
+    commas: (normalized.match(/,/g) || []).length,
+    periods: (normalized.match(/\./g) || []).length,
+  };
+}
+
+function isStandaloneFullStopDifference(original: string, typed: string): boolean {
+  if (wordWithoutPunctuation(original) !== wordWithoutPunctuation(typed)) return false;
+  const originalCounts = punctuationCounts(original);
+  const typedCounts = punctuationCounts(typed);
+  return originalCounts.periods !== typedCounts.periods &&
+    originalCounts.commas === typedCounts.commas;
+}
+
 /**
  * Find a minimum-edit alignment. Prefer a substitution over a missing-plus-extra
  * pair whenever both texts have a token at the current position, which keeps the
@@ -323,7 +339,11 @@ function classifyEntry(type: HighCourtPaper, entry: RawAlignment, index: number)
   const paragraphDifference = entry.original === PARAGRAPH_TOKEN || entry.typed === PARAGRAPH_TOKEN;
   const punctuationDifference = entry.status === "substitution" &&
     isPunctuationOnlyDifference(entry.original, entry.typed);
-  const halfMistake = type === "shorthand" && (paragraphDifference || punctuationDifference);
+  const standaloneFullStopDifference = type === "shorthand" &&
+    punctuationDifference &&
+    isStandaloneFullStopDifference(entry.original, entry.typed);
+  const halfMistake = type === "shorthand" &&
+    (paragraphDifference || (punctuationDifference && !standaloneFullStopDifference));
 
   let reason: string;
   if (paragraphDifference) reason = "paragraph difference";

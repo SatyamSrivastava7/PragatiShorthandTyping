@@ -612,6 +612,53 @@ function alignWordsWindowed(originalWords: string[], typedWords: string[]): Alig
   return result;
 }
 
+function getShorthandPunctuationDelta(original: string, typed: string) {
+  const normalizeEllipsis = (word: string) => word.replace(/\.\.\./g, "…");
+  const count = (word: string, pattern: RegExp) =>
+    (normalizeEllipsis(word).match(pattern) || []).length;
+
+  const originalCommas = count(original, /,/g);
+  const typedCommas = count(typed, /,/g);
+  const originalPeriods = count(original, /\./g);
+  const typedPeriods = count(typed, /\./g);
+  const commaToPeriod = Math.min(
+    Math.max(0, originalCommas - typedCommas),
+    Math.max(0, typedPeriods - originalPeriods),
+  );
+  const periodToComma = Math.min(
+    Math.max(0, originalPeriods - typedPeriods),
+    Math.max(0, typedCommas - originalCommas),
+  );
+  let swaps = commaToPeriod + periodToComma;
+
+  // If the counts match but punctuation order differs (e.g. ",." vs ". ,"),
+  // each changed comma/period is still a half-weighted substitution.
+  if (
+    swaps === 0 &&
+    originalCommas === typedCommas &&
+    originalPeriods === typedPeriods
+  ) {
+    const originalSequence = normalizeEllipsis(original).match(/[,.]/g) || [];
+    const typedSequence = normalizeEllipsis(typed).match(/[,.]/g) || [];
+    if (originalSequence.length === typedSequence.length) {
+      swaps = originalSequence.reduce(
+        (count, punctuation, index) => count + (punctuation === typedSequence[index] ? 0 : 1),
+        0,
+      );
+    }
+  }
+
+  return {
+    swaps,
+    commaDifference: Math.abs(
+      (originalCommas - commaToPeriod) - (typedCommas - periodToComma),
+    ),
+    periodDifference: Math.abs(
+      (originalPeriods - periodToComma) - (typedPeriods - commaToPeriod),
+    ),
+  };
+}
+
 // Calculate mistakes using the same alignment as alignWords
 // Ensures consistency between displayed alignment and mistake counting
 export function calculateAlignedMistakes(
@@ -678,17 +725,13 @@ export function calculateAlignedMistakes(
 
   let mistakes = 0;
   
-  function normalizeEllipsis(word: string) {
-    return word.replace(/\.\.\./g, "…");
-  }
-
-  function commaCount(word: string) {
-    return (normalizeEllipsis(word).match(/,/g) || []).length;
-  }
-
-  function periodCount(word: string) {
-    return (normalizeEllipsis(word).match(/\./g) || []).length;
-  }
+  const punctuationPenalty = (original: string, typed: string) => {
+    const { swaps, commaDifference, periodDifference } =
+      getShorthandPunctuationDelta(original, typed);
+    return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
+  };
+  const isPunctuationOnlyToken = (word: string) =>
+    word.replace(/\.\.\./g, "…").replace(/[.,]/g, "").trim() === "";
 
   for (const item of attemptedAlignment) {
     // ignore paragraph markers entirely when counting mistakes
@@ -697,26 +740,22 @@ export function calculateAlignedMistakes(
     }
 
     if (item.status === "missing") {
-      mistakes += 1;
-      mistakes += commaCount(item.original) * 0.25;
-      mistakes += periodCount(item.original) * 1;
+      if (!isPunctuationOnlyToken(item.original)) mistakes += 1;
+      mistakes += punctuationPenalty(item.original, "");
     } else if (item.status === "extra") {
-      mistakes += 1;
-      mistakes += commaCount(item.typed) * 0.25;
-      mistakes += periodCount(item.typed) * 1;
+      if (!isPunctuationOnlyToken(item.typed)) mistakes += 1;
+      mistakes += punctuationPenalty("", item.typed);
     } else if (item.status === "substitution") {
-      const cleanOriginal = normalizeEllipsis(item.original).replace(/[.,]/g, "").toLowerCase();
-      const cleanTyped = normalizeEllipsis(item.typed).replace(/[.,]/g, "").toLowerCase();
+      const cleanOriginal = item.original.replace(/\.\.\./g, "…").replace(/[.,]/g, "").toLowerCase();
+      const cleanTyped = item.typed.replace(/\.\.\./g, "…").replace(/[.,]/g, "").toLowerCase();
       
       if (cleanOriginal !== cleanTyped) {
         mistakes += 1;
       }
       
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
+      mistakes += punctuationPenalty(item.original, item.typed);
     } else if (item.status === "match") {
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
+      mistakes += punctuationPenalty(item.original, item.typed);
     }
   }
 
@@ -1025,26 +1064,11 @@ export function calculateShorthandMetrics(
   // Count all comma differences from the alignment
   let halfMistakes = 0;
 
-  function normalizeEllipsisSH(word: string) {
-    return word.replace(/\.\.\./g, "…");
-  }
-
   for (const item of attemptedAlignment) {
-    if (item.status === "missing") {
-      const origCommas = (normalizeEllipsisSH(item.original).match(/,/g) || []).length;
-      halfMistakes += origCommas;
-    } else if (item.status === "extra") {
-      const typedCommas = (normalizeEllipsisSH(item.typed).match(/,/g) || []).length;
-      halfMistakes += typedCommas;
-    } else if (item.status === "substitution") {
-      const origCommas = (normalizeEllipsisSH(item.original).match(/,/g) || []).length;
-      const typedCommas = (normalizeEllipsisSH(item.typed).match(/,/g) || []).length;
-      halfMistakes += Math.abs(origCommas - typedCommas);
-    } else if (item.status === "match") {
-      const origCommas = (normalizeEllipsisSH(item.original).match(/,/g) || []).length;
-      const typedCommas = (normalizeEllipsisSH(item.typed).match(/,/g) || []).length;
-      halfMistakes += Math.abs(origCommas - typedCommas);
-    }
+    if (item.status === "trailing") continue;
+    const { swaps, commaDifference } =
+      getShorthandPunctuationDelta(item.original, item.typed);
+    halfMistakes += commaDifference + swaps * 0.5;
   }
 
   return {
