@@ -38,6 +38,41 @@ function alignmentFor(type: "typing" | "pitman" | "shorthand", original: string,
 }
 
 {
+  const result = scoreHighCourtTest("typing", "One, two", "One. two");
+  assert.equal(result.fullMistakes, 0);
+  assert.equal(result.halfMistakes, 1, "typing comma/full-stop swaps are half mistakes");
+  assert.equal(result.marks, 99.9);
+}
+
+{
+  const missing = scoreHighCourtTest("typing", "One. two", "One two");
+  assert.equal(missing.fullMistakes, 1, "standalone missing full stop remains full-weighted");
+  assert.equal(missing.halfMistakes, 0);
+  assert.equal(missing.marks, 99.8);
+
+  const extra = scoreHighCourtTest("typing", "One two", "One. two");
+  assert.equal(extra.fullMistakes, 1, "standalone extra full stop remains full-weighted");
+  assert.equal(extra.halfMistakes, 0);
+  assert.equal(extra.marks, 99.8);
+}
+
+{
+  const commaOnly = scoreHighCourtTest("typing", "One, two", "One two");
+  assert.equal(commaOnly.fullMistakes, 1, "comma-only High Court typing score is unchanged");
+  assert.equal(commaOnly.halfMistakes, 0);
+}
+
+{
+  const missing = scoreHighCourtTest("typing", "One two .", "One two");
+  assert.equal(missing.fullMistakes, 1, "standalone omitted full stop counts once");
+  assert.equal(missing.halfMistakes, 0);
+
+  const extra = scoreHighCourtTest("typing", "One two", "One two .");
+  assert.equal(extra.fullMistakes, 1, "standalone inserted full stop counts once");
+  assert.equal(extra.halfMistakes, 0);
+}
+
+{
   const result = scoreHighCourtTest("shorthand", "One, two.\n\nThree", "One two\nThree");
   assert.equal(result.fullMistakes, 1);
   assert.equal(result.halfMistakes, 1);

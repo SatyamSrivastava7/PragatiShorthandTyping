@@ -12,4 +12,4 @@ Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via
 
 **Why:** Hindi (Devanagari) text can encode visually-identical words with different Unicode sequences (matra/conjunct ordering), causing false mistakes unless normalized. `normalizeForComparison` now applies `.normalize("NFC")` first; this is a no-op for English/ASCII text so English scoring is unaffected.
 
-**How to apply:** For legacy shorthand rules, update and test `calculateShorthandResultMetrics` in `client/src/lib/utils.ts`; for High Court Shorthand, implement the corresponding behavior in `server/highCourtScorer.ts`. Keep Typing-only punctuation behavior unchanged unless explicitly requested.
+**How to apply:** Comma/full-stop swaps count as half errors in both legacy Typing and Shorthand; standalone full-stop changes count as full errors, while comma-only scoring stays as before. Update and test the shared metrics and the separate High Court scorer when changing these rules. Typing-specific changes must also be mirrored in `server/scripts/regenerate-results.ts`.

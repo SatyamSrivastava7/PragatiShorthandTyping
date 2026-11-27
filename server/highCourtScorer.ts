@@ -111,6 +111,24 @@ function isStandaloneFullStopDifference(original: string, typed: string): boolea
     originalCounts.commas === typedCounts.commas;
 }
 
+function isCommaPeriodSwapDifference(original: string, typed: string): boolean {
+  if (wordWithoutPunctuation(original) !== wordWithoutPunctuation(typed)) return false;
+  const originalSequence = original.match(/[,.]/g) || [];
+  const typedSequence = typed.match(/[,.]/g) || [];
+  if (originalSequence.length !== typedSequence.length) return false;
+
+  let swaps = 0;
+  for (let index = 0; index < originalSequence.length; index++) {
+    if (originalSequence[index] === typedSequence[index]) continue;
+    if (!((originalSequence[index] === "," && typedSequence[index] === ".") ||
+      (originalSequence[index] === "." && typedSequence[index] === ","))) {
+      return false;
+    }
+    swaps++;
+  }
+  return swaps > 0;
+}
+
 /**
  * Find a minimum-edit alignment. Prefer a substitution over a missing-plus-extra
  * pair whenever both texts have a token at the current position, which keeps the
@@ -344,6 +362,9 @@ function classifyEntry(type: HighCourtPaper, entry: RawAlignment, index: number)
     isStandaloneFullStopDifference(entry.original, entry.typed);
   const halfMistake = type === "shorthand" &&
     (paragraphDifference || (punctuationDifference && !standaloneFullStopDifference));
+  const typingPunctuationSwap = type === "typing" &&
+    punctuationDifference &&
+    isCommaPeriodSwapDifference(entry.original, entry.typed);
 
   let reason: string;
   if (paragraphDifference) reason = "paragraph difference";
@@ -357,7 +378,7 @@ function classifyEntry(type: HighCourtPaper, entry: RawAlignment, index: number)
     index,
     original: displayOriginal,
     typed: displayTyped,
-    errorType: halfMistake ? "half" : "full",
+    errorType: halfMistake || typingPunctuationSwap ? "half" : "full",
     reason,
   };
 }
@@ -376,7 +397,7 @@ export function scoreHighCourtTest(
   const halfMistakes = entries.filter((entry) => entry.errorType === "half").length;
   const maximumMarks = type === "shorthand" ? 200 : 100;
   const deduction = type === "typing"
-    ? fullMistakes * 0.2
+    ? fullMistakes * 0.2 + halfMistakes * 0.1
     : type === "pitman"
       ? fullMistakes * 0.4
       : fullMistakes * 0.4 + halfMistakes * 0.2;

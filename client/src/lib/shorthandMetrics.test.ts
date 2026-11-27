@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { calculateShorthandMetrics, calculateShorthandResultMetrics } from "./utils";
+import {
+  calculateShorthandMetrics,
+  calculateShorthandResultMetrics,
+  calculateTypingMetrics,
+} from "./utils";
 
 {
   const result = calculateShorthandMetrics("alpha, beta", "alpha. beta", 1);
@@ -46,4 +50,36 @@ import { calculateShorthandMetrics, calculateShorthandResultMetrics } from "./ut
   assert.equal(result.halfMistakes, 0.5);
 }
 
-console.log("Shorthand punctuation metrics tests passed.");
+{
+  const result = calculateTypingMetrics("alpha, beta", "alpha. beta", 1, 0);
+  assert.equal(result.mistakes, 0.5, "typing comma/full-stop swaps count as half a mistake");
+  assert.equal(result.halfMistakes, 0.5);
+}
+
+{
+  const result = calculateTypingMetrics("alpha. beta", "alpha beta", 1, 0);
+  assert.equal(result.mistakes, 1, "typing omission of a full stop counts as one mistake");
+}
+
+{
+  const result = calculateTypingMetrics("alpha beta", "alpha. beta", 1, 0);
+  assert.equal(result.mistakes, 1, "typing insertion of a full stop counts as one mistake");
+}
+
+{
+  const result = calculateTypingMetrics("alpha beta", "alpha beta .", 1, 0);
+  assert.equal(result.mistakes, 1, "standalone inserted full stop counts once");
+}
+
+{
+  const result = calculateTypingMetrics("alpha beta .", "alpha beta", 1, 0);
+  assert.equal(result.mistakes, 1, "standalone omitted full stop counts once");
+}
+
+{
+  const result = calculateTypingMetrics("alpha, beta", "alpha beta", 1, 0);
+  assert.equal(result.mistakes, 0.25, "typing comma-only penalty remains unchanged");
+  assert.equal(result.halfMistakes, 1);
+}
+
+console.log("Punctuation metrics tests passed.");

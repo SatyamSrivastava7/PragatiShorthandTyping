@@ -539,8 +539,56 @@ function calculateTypingMetrics(originalText: string, typedText: string, timeInM
   const alignment = fixTrailingErrorPattern(rawAlignment, typedWords.length);
 
   const normalizeEllipsis2 = (word: string) => word.replace(/\.\.\./g, "…");
-  const commaCount = (word: string) => (normalizeEllipsis2(word).match(/,/g) || []).length;
-  const periodCount = (word: string) => (normalizeEllipsis2(word).match(/\./g) || []).length;
+  const punctuationDelta = (original: string, typed: string) => {
+    const count = (word: string, pattern: RegExp) =>
+      (normalizeEllipsis2(word).match(pattern) || []).length;
+    const originalCommas = count(original, /,/g);
+    const typedCommas = count(typed, /,/g);
+    const originalPeriods = count(original, /\./g);
+    const typedPeriods = count(typed, /\./g);
+    const commaToPeriod = Math.min(
+      Math.max(0, originalCommas - typedCommas),
+      Math.max(0, typedPeriods - originalPeriods),
+    );
+    const periodToComma = Math.min(
+      Math.max(0, originalPeriods - typedPeriods),
+      Math.max(0, typedCommas - originalCommas),
+    );
+    let swaps = commaToPeriod + periodToComma;
+
+    if (
+      swaps === 0 &&
+      originalCommas === typedCommas &&
+      originalPeriods === typedPeriods
+    ) {
+      const originalSequence = normalizeEllipsis2(original).match(/[,.]/g) || [];
+      const typedSequence = normalizeEllipsis2(typed).match(/[,.]/g) || [];
+      if (originalSequence.length === typedSequence.length) {
+        swaps = originalSequence.reduce(
+          (total, punctuation, index) => total + (punctuation === typedSequence[index] ? 0 : 1),
+          0,
+        );
+      }
+    }
+
+    return {
+      swaps,
+      commaDifference: Math.abs(
+        (originalCommas - commaToPeriod) - (typedCommas - periodToComma),
+      ),
+      periodDifference: Math.abs(
+        (originalPeriods - periodToComma) - (typedPeriods - commaToPeriod),
+      ),
+    };
+  };
+  const punctuationPenalty = (original: string, typed: string) => {
+    const { swaps, commaDifference, periodDifference } = punctuationDelta(original, typed);
+    return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
+  };
+  const isStandaloneFullStopToken = (word: string) => {
+    const normalized = normalizeEllipsis2(word);
+    return normalized.replace(/[.,]/g, "").trim() === "" && normalized.includes(".");
+  };
 
   let mistakes = 0;
   let halfMistakes = 0;
@@ -549,26 +597,26 @@ function calculateTypingMetrics(originalText: string, typedText: string, timeInM
     if (item.status === "trailing") continue;
     
     if (item.status === "extra") {
-      mistakes += 1;
-      mistakes += commaCount(item.typed) * 0.25;
-      mistakes += periodCount(item.typed) * 1;
-      halfMistakes += commaCount(item.typed);
+      if (!isStandaloneFullStopToken(item.typed)) mistakes += 1;
+      mistakes += punctuationPenalty("", item.typed);
+      const { swaps, commaDifference } = punctuationDelta("", item.typed);
+      halfMistakes += commaDifference + swaps * 0.5;
     } else if (item.status === "substitution") {
       const cleanOriginal = normalizeEllipsis2(item.original).replace(/[.,]/g, "").toLowerCase();
       const cleanTyped = normalizeEllipsis2(item.typed).replace(/[.,]/g, "").toLowerCase();
       if (cleanOriginal !== cleanTyped) mistakes += 1;
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
-      halfMistakes += Math.abs(commaCount(item.original) - commaCount(item.typed));
+      mistakes += punctuationPenalty(item.original, item.typed);
+      const { swaps, commaDifference } = punctuationDelta(item.original, item.typed);
+      halfMistakes += commaDifference + swaps * 0.5;
     } else if (item.status === "match") {
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
-      halfMistakes += Math.abs(commaCount(item.original) - commaCount(item.typed));
+      mistakes += punctuationPenalty(item.original, item.typed);
+      const { swaps, commaDifference } = punctuationDelta(item.original, item.typed);
+      halfMistakes += commaDifference + swaps * 0.5;
     } else if (item.status === "missing") {
-      mistakes += 1;
-      mistakes += commaCount(item.original) * 0.25;
-      mistakes += periodCount(item.original) * 1;
-      halfMistakes += commaCount(item.original);
+      if (!isStandaloneFullStopToken(item.original)) mistakes += 1;
+      mistakes += punctuationPenalty(item.original, "");
+      const { swaps, commaDifference } = punctuationDelta(item.original, "");
+      halfMistakes += commaDifference + swaps * 0.5;
     }
   }
 

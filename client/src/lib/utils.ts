@@ -612,7 +612,7 @@ function alignWordsWindowed(originalWords: string[], typedWords: string[]): Alig
   return result;
 }
 
-function getShorthandPunctuationDelta(original: string, typed: string) {
+function getCommaPeriodPunctuationDelta(original: string, typed: string) {
   const normalizeEllipsis = (word: string) => word.replace(/\.\.\./g, "…");
   const count = (word: string, pattern: RegExp) =>
     (normalizeEllipsis(word).match(pattern) || []).length;
@@ -727,7 +727,7 @@ export function calculateAlignedMistakes(
   
   const punctuationPenalty = (original: string, typed: string) => {
     const { swaps, commaDifference, periodDifference } =
-      getShorthandPunctuationDelta(original, typed);
+      getCommaPeriodPunctuationDelta(original, typed);
     return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
   };
   const isPunctuationOnlyToken = (word: string) =>
@@ -825,17 +825,16 @@ export function calculateTypingMistakes(
   let attemptedWords = 0;
   let trailingWords = 0;
   
-  function normalizeEllipsis(word: string) {
-    return word.replace(/\.\.\./g, "…");
-  }
-
-  function commaCount(word: string) {
-    return (normalizeEllipsis(word).match(/,/g) || []).length;
-  }
-
-  function periodCount(word: string) {
-    return (normalizeEllipsis(word).match(/\./g) || []).length;
-  }
+  const normalizeEllipsis = (word: string) => word.replace(/\.\.\./g, "…");
+  const punctuationPenalty = (original: string, typed: string) => {
+    const { swaps, commaDifference, periodDifference } =
+      getCommaPeriodPunctuationDelta(original, typed);
+    return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
+  };
+  const isStandaloneFullStopToken = (word: string) => {
+    const normalized = normalizeEllipsis(word);
+    return normalized.replace(/[.,]/g, "").trim() === "" && normalized.includes(".");
+  };
 
   for (const item of alignment) {
     // ignore paragraph markers entirely for metrics
@@ -850,9 +849,8 @@ export function calculateTypingMistakes(
     
     if (item.status === "extra") {
       attemptedWords++;
-      mistakes += 1;
-      mistakes += commaCount(item.typed) * 0.25;
-      mistakes += periodCount(item.typed) * 1;
+      if (!isStandaloneFullStopToken(item.typed)) mistakes += 1;
+      mistakes += punctuationPenalty("", item.typed);
     } else if (item.status === "substitution") {
       attemptedWords++;
       const cleanOriginal = normalizeEllipsis(item.original).replace(/[.,]/g, "").toLowerCase();
@@ -862,16 +860,13 @@ export function calculateTypingMistakes(
         mistakes += 1;
       }
       
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
+      mistakes += punctuationPenalty(item.original, item.typed);
     } else if (item.status === "match") {
       attemptedWords++;
-      mistakes += Math.abs(commaCount(item.original) - commaCount(item.typed)) * 0.25;
-      mistakes += Math.abs(periodCount(item.original) - periodCount(item.typed)) * 1;
+      mistakes += punctuationPenalty(item.original, item.typed);
     } else if (item.status === "missing") {
-      mistakes += 1;
-      mistakes += commaCount(item.original) * 0.25;
-      mistakes += periodCount(item.original) * 1;
+      if (!isStandaloneFullStopToken(item.original)) mistakes += 1;
+      mistakes += punctuationPenalty(item.original, "");
     }
   }
 
@@ -923,19 +918,13 @@ export function calculateTypingMetrics(
     return Number.isInteger(rounded) ? rounded : rounded.toFixed(2);
   };
 
-  // Calculate half mistakes (comma errors)
+  // Count comma errors and comma/full-stop swaps in the punctuation metric.
   let halfMistakes = 0;
   for (const item of alignment) {
     if (item.status === "trailing") continue;
-    
-    if (item.status === "extra") {
-      const typedCommas = (item.typed.match(/,/g) || []).length;
-      halfMistakes += typedCommas;
-    } else if (item.status === "substitution" || item.status === "match") {
-      const origCommas = (item.original.match(/,/g) || []).length;
-      const typedCommas = (item.typed.match(/,/g) || []).length;
-      halfMistakes += Math.abs(origCommas - typedCommas);
-    }
+    const { swaps, commaDifference } =
+      getCommaPeriodPunctuationDelta(item.original, item.typed);
+    halfMistakes += commaDifference + swaps * 0.5;
   }
 
   return {
@@ -1067,7 +1056,7 @@ export function calculateShorthandMetrics(
   for (const item of attemptedAlignment) {
     if (item.status === "trailing") continue;
     const { swaps, commaDifference } =
-      getShorthandPunctuationDelta(item.original, item.typed);
+      getCommaPeriodPunctuationDelta(item.original, item.typed);
     halfMistakes += commaDifference + swaps * 0.5;
   }
 
