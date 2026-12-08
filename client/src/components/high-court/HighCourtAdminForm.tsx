@@ -22,6 +22,7 @@ export function PaperFields({
   pitman,
   shorthand,
   pdfUrl,
+  onPdfReadingChange,
 }: {
   label: string;
   paper: PaperForm;
@@ -29,11 +30,33 @@ export function PaperFields({
   pitman?: boolean;
   shorthand?: boolean;
   pdfUrl?: string;
+  onPdfReadingChange?: (reading: boolean) => void;
 }) {
+  const [pdfReading, setPdfReading] = useState(false);
+  const [pdfReadError, setPdfReadError] = useState<string | null>(null);
+  const setReading = (reading: boolean) => {
+    setPdfReading(reading);
+    onPdfReadingChange?.(reading);
+  };
   const uploadPdf = (file: File | undefined) => {
     if (!file) return;
+    setPdfReadError(null);
+    setReading(true);
     const reader = new FileReader();
-    reader.onload = () => onChange({ pdfFile: reader.result as string });
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setPdfReadError("The selected PDF could not be read. Please choose it again.");
+        setReading(false);
+        return;
+      }
+      onChange({ pdfFile: reader.result });
+      setReading(false);
+    };
+    reader.onerror = () => {
+      setPdfReadError("The selected PDF could not be read. Please choose it again.");
+      setReading(false);
+    };
+    reader.onabort = () => setReading(false);
     reader.readAsDataURL(file);
   };
 
@@ -57,7 +80,9 @@ export function PaperFields({
         {pitman && (
           <div className="space-y-2">
             <Label>Upload PDF File</Label>
-            <Input type="file" accept="application/pdf" onChange={(e) => uploadPdf(e.target.files?.[0])} />
+            <Input type="file" accept="application/pdf,.pdf" disabled={pdfReading} onChange={(e) => uploadPdf(e.target.files?.[0])} />
+            {pdfReading && <p className="text-xs text-amber-700">Reading PDF… Save will be available when it finishes.</p>}
+            {pdfReadError && <p role="alert" className="text-xs text-destructive">{pdfReadError}</p>}
             {paper.pdfFile && (
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <p className="font-medium text-emerald-700">PDF attached and ready to upload.</p>
@@ -114,11 +139,16 @@ export function HighCourtAdminForm() {
   const [shorthand, setShorthand] = useState<PaperForm>(() => initialPaper("Shorthand Paper"));
   const [selectedPaperTypes, setSelectedPaperTypes] = useState<HighCourtTestType[]>(["typing"]);
   const [saving, setSaving] = useState(false);
+  const [pdfReading, setPdfReading] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [folderId, setFolderId] = useState<number | null>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (pdfReading) {
+      toast({ variant: "destructive", title: "PDF is still loading", description: "Wait for the Pitman PDF to finish reading before publishing." });
+      return;
+    }
     if (selectedPaperTypes.length === 0) {
       toast({
         variant: "destructive",
@@ -258,7 +288,7 @@ export function HighCourtAdminForm() {
           <PaperFields label="Typing Test · 100 Marks" paper={typing} onChange={(changes) => setTyping((current) => ({ ...current, ...changes }))} />
         )}
         {selectedPaperTypes.includes("pitman") && (
-          <PaperFields label="Pitman Test · 100 Marks" paper={pitman} onChange={(changes) => setPitman((current) => ({ ...current, ...changes }))} pitman />
+          <PaperFields label="Pitman Test · 100 Marks" paper={pitman} onChange={(changes) => setPitman((current) => ({ ...current, ...changes }))} onPdfReadingChange={setPdfReading} pitman />
         )}
         {selectedPaperTypes.includes("shorthand") && (
           <PaperFields label="Shorthand Test · 200 Marks" paper={shorthand} onChange={(changes) => setShorthand((current) => ({ ...current, ...changes }))} shorthand />
@@ -266,8 +296,8 @@ export function HighCourtAdminForm() {
 
         <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white/95 p-4 shadow-lg backdrop-blur">
           <p className="text-sm text-muted-foreground">You can add more papers later from Manage Tests.</p>
-          <Button type="submit" size="lg" disabled={saving} className="bg-gradient-to-r from-amber-600 to-orange-600">
-            {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Upload className="mr-2 h-5 w-5" />}
+          <Button type="submit" size="lg" disabled={saving || pdfReading} className="bg-gradient-to-r from-amber-600 to-orange-600">
+            {saving || pdfReading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Upload className="mr-2 h-5 w-5" />}
             Publish selected papers
           </Button>
         </div>

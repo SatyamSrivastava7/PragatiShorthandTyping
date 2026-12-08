@@ -47,6 +47,7 @@ export function HighCourtManageTests() {
   const [editPapers, setEditPapers] = useState<EditPapers | null>(null);
   const [loadedPaperIds, setLoadedPaperIds] = useState<Partial<Record<HighCourtTestType, number>>>({});
   const [saving, setSaving] = useState(false);
+  const [pdfReading, setPdfReading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [folders, setFolders] = useState<HighCourtFolder[]>([]);
   const [renameFolderId, setRenameFolderId] = useState("");
@@ -120,6 +121,7 @@ export function HighCourtManageTests() {
     setEditDateFor(set.dateFor);
     setEditPapers(null);
     setLoadedPaperIds({});
+    setPdfReading(false);
     try {
       const summaries = await highCourtApi.getTestSetPaperSummaries(set.id);
       const paperIds = Object.fromEntries(summaries.map((test) => [test.type, test.id])) as Partial<Record<HighCourtTestType, number>>;
@@ -150,6 +152,10 @@ export function HighCourtManageTests() {
 
   const saveEdit = async () => {
     if (!editingSet || !editPapers) return;
+    if (pdfReading) {
+      toast({ variant: "destructive", title: "PDF is still loading", description: "Wait for the Pitman PDF to finish reading before saving." });
+      return;
+    }
     setSaving(true);
     try {
       const latestSummaries = await highCourtApi.getTestSetPaperSummaries(editingSet.id);
@@ -163,6 +169,10 @@ export function HighCourtManageTests() {
             `${paper.label} paper changed while this editor was open. Close and reopen the folder to load the latest papers before saving.`,
           );
         }
+      }
+
+      if (latestPaperIds.has("pitman") && !editPapers.pitman.pdfFile) {
+        throw new Error("Attach a Pitman PDF before saving this exam folder.");
       }
 
       const incompletePaper = HIGH_COURT_PAPERS.find((paper) => {
@@ -446,6 +456,7 @@ export function HighCourtManageTests() {
                                     setEditPapers((prev) => (prev ? { ...prev, pitman: { ...prev.pitman, ...changes } } : prev))
                                   }
                                   pitman
+                                  onPdfReadingChange={setPdfReading}
                                   pdfUrl={editingSet?.tests.find((test) => test.type === "pitman")?.id
                                     ? `/api/high-court/tests/${editingSet?.tests.find((test) => test.type === "pitman")?.id}/pdf`
                                     : undefined}
@@ -464,8 +475,8 @@ export function HighCourtManageTests() {
                                     setEditPapers(null);
                                     setLoadedPaperIds({});
                                   }}>Cancel</Button>
-                                  <Button onClick={saveEdit} disabled={saving}>
-                                    {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Save Changes
+                                  <Button onClick={saveEdit} disabled={saving || pdfReading}>
+                                    {(saving || pdfReading) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Save Changes
                                   </Button>
                                 </div>
                               </div>
