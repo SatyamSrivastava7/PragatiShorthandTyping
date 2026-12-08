@@ -285,8 +285,8 @@
 .student-portal {
   --portal-ink: #263449;
   --portal-paper: #f4f1e9;
-  --portal-surface: #fffdf8;
-  --portal-line: #e2ddd2;
+  --portal-surface: #ffffff;
+  --portal-line: #cbd6e4;
   --portal-muted: #727d89;
   --tab-typing: #426b9a;
   --tab-shorthand: #a05d4f;
@@ -393,7 +393,7 @@
 .student-portal [role="tabpanel"] .cursor-pointer.border {
   background: var(--portal-surface);
   border-radius: .9rem;
-  box-shadow: 0 3px 12px rgba(38, 52, 73, .04);
+  box-shadow: 0 4px 14px rgba(38, 52, 73, .075);
 }
 
 .student-portal [role="tabpanel"] .cursor-pointer.border:hover {
@@ -723,9 +723,9 @@
 }
 
 .student-portal .student-overview {
-  background: #edf2f8;
-  border-color: #d3deeb;
-  box-shadow: 0 6px 20px rgba(43, 67, 98, .065);
+  background: #e7eef8;
+  border-color: #c4d2e3;
+  box-shadow: 0 7px 22px rgba(43, 67, 98, .09);
 }
 
 .student-portal .student-overview-kicker {
@@ -734,4 +734,14 @@
 
 .student-portal .student-overview-caption {
   color: #52647a;
+}
+
+.student-portal .student-nav-rail {
+  background: #ffffff;
+  border-color: #cbd6e4;
+  box-shadow: 0 7px 22px rgba(43, 67, 98, .09);
+}
+
+.student-portal-page {
+  background: #f4f1e9;
 }
