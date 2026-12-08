@@ -92,6 +92,38 @@ export function getResultComparisonText(cleanText?: string | null, formattedText
     .trim();
 }
 
+/** Cumulative typed-word positions where paragraph breaks should appear in result displays. */
+export function getParagraphWordEndsForDisplay(text: string): number[] {
+  const paragraphs = stripHtmlPreserveParagraphs(text || '').split(PARA_TOKEN);
+  const wordCounts = paragraphs.map((paragraph) =>
+    paragraph.trim().split(/\s+/).filter(Boolean).length
+  );
+  const totalWords = wordCounts.reduce((total, count) => total + count, 0);
+  let cumulativeWords = 0;
+  const breakPositions: number[] = [];
+
+  for (let index = 0; index < wordCounts.length - 1; index++) {
+    cumulativeWords += wordCounts[index];
+    if (
+      cumulativeWords > 0 &&
+      cumulativeWords < totalWords &&
+      breakPositions[breakPositions.length - 1] !== cumulativeWords
+    ) {
+      breakPositions.push(cumulativeWords);
+    }
+  }
+
+  return breakPositions;
+}
+
+export function renderParaTokensAsBreaks(text: string): string {
+  const source = text || "";
+  const withTokens = source.replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, "<br/><br/>");
+  return /<[a-z][^>]*>/i.test(source)
+    ? withTokens
+    : withTokens.replace(/\r\n?|\n/g, "<br/><br/>");
+}
+
 // Special characters that can split words (user types them as spaces)
 const SPLIT_CHAR_PATTERN = /[-–—\/\\:;|+&_~]/;
 
@@ -1358,6 +1390,12 @@ export const generateResultPDF = async (result: Result) => {
   } else {
     // ── Typing / Shorthand: paragraph-token aware rendering ───────────────────
     const paraStyle = 'style="text-align:justify;text-justify:inter-word;margin:0 0 8px 0;"';
+    const shorthandParagraphBreaks = new Set(
+      result.contentType === "shorthand"
+        ? getParagraphWordEndsForDisplay(result.typedText || "")
+        : [],
+    );
+    let shorthandTypedWordIndex = 0;
     typedHtml = `<p ${paraStyle}>`;
 
     const normalizedAlignment = displayAlignment.reduce((acc: AlignmentEntry[], item) => {
@@ -1394,6 +1432,13 @@ export const generateResultPDF = async (result: Result) => {
       } else {
         const displayText = item.typed === PARA_TOKEN ? '' : stripHtmlEntities(item.typed);
         if (displayText) typedHtml += `<span>${displayText}</span> `;
+      }
+
+      if (result.contentType === "shorthand" && item.typed && item.typed !== PARA_TOKEN) {
+        shorthandTypedWordIndex++;
+        if (shorthandParagraphBreaks.has(shorthandTypedWordIndex)) {
+          typedHtml += `</p><p ${paraStyle}>`;
+        }
       }
     }
     typedHtml += `</p>`;
@@ -1502,6 +1547,14 @@ export const generateResultPDF = async (result: Result) => {
         }
       </table>
 
+      ${
+        result.contentType === "shorthand"
+          ? `<h3>Original Test Content</h3>
+             <div class="content-box" style="${contentFont} ${contentLineHeight}">
+               ${renderParaTokensAsBreaks(result.originalText || "")}
+             </div>`
+          : ""
+      }
       <h3>Typed Content (Errors Underlined)</h3>
       <div class="content-box" style="${contentFont} ${contentLineHeight}">
         ${typedHtml}

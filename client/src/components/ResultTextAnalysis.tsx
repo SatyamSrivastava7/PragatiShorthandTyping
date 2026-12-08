@@ -1,4 +1,4 @@
-import { cn, getTypingAlignment, calculateAlignedMistakes, getCommaPeriodSwapDisplay, getResultComparisonText, PARA_TOKEN, stripHtmlEntities, type AlignmentEntry } from "@/lib/utils";
+import { cn, getTypingAlignment, calculateAlignedMistakes, getCommaPeriodSwapDisplay, getResultComparisonText, getParagraphWordEndsForDisplay, PARA_TOKEN, stripHtmlEntities, type AlignmentEntry } from "@/lib/utils";
 import type { CSSProperties } from "react";
 
 interface ResultTextAnalysisProps {
@@ -159,6 +159,9 @@ export function ResultTextAnalysis({
   contentType = "typing",
 }: ResultTextAnalysisProps) {
   const isAllahabadHC = contentType === "allahabad-hc";
+  const shorthandParagraphBreaks = new Set(
+    contentType === "shorthand" ? getParagraphWordEndsForDisplay(typedText) : [],
+  );
 
   // ── Parse HTML blocks (Allahabad-HC only) ──────────────────────────────────
   // Each block maps to a <div> in the student's typed HTML. Block structure
@@ -227,10 +230,17 @@ export function ResultTextAnalysis({
   };
 
   let seqIdx = 0; // index into allTypedWords
+  let shorthandTypedWordIndex = 0;
   const enriched: EnrichedEntry[] = normalizedAlignment.map((item) => {
+    let insertBreakAfter = false;
+    if (contentType === "shorthand" && item.typed && item.typed !== PARA_TOKEN) {
+      shorthandTypedWordIndex++;
+      insertBreakAfter = shorthandParagraphBreaks.has(shorthandTypedWordIndex);
+    }
+
     // Non-allahabad-hc or no typed word — skip style lookup
     if (!isAllahabadHC || !item.typed || item.typed === PARA_TOKEN) {
-      return { ...item };
+      return { ...item, insertBreakAfter };
     }
 
     const info = allTypedWords[seqIdx];
@@ -238,7 +248,6 @@ export function ResultTextAnalysis({
     seqIdx++;
 
     // Detect paragraph break: did we just cross a block boundary?
-    let insertBreakAfter = false;
     for (const end of blockWordEnds) {
       if (seqIdx === end && seqIdx < allTypedWords.length) {
         // Check if the next block is an empty/para block
@@ -295,7 +304,7 @@ export function ResultTextAnalysis({
   type ParaRun = { align?: string; entries: EnrichedEntry[] };
 
   function buildParaRuns(): ParaRun[] {
-    if (!isAllahabadHC) return [{ entries: enriched }];
+    if (!isAllahabadHC && contentType !== "shorthand") return [{ entries: enriched }];
 
     const runs: ParaRun[] = [];
     let current: EnrichedEntry[] = [];

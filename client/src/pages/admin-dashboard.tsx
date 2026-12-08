@@ -95,7 +95,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
-import { generateResultPDF, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics } from "@/lib/utils";
+import { generateResultPDF, stripHtmlPreserveParagraphs, renderParaTokensAsBreaks, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
@@ -3950,7 +3950,7 @@ export default function AdminDashboard() {
                                               )}
                                             >
                                               {result.contentType === "shorthand"
-                                                ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: result.originalText || "" }} />
+                                                ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: renderParaTokensAsBreaks(result.originalText || "") }} />
                                                 : result.contentType === "typing" && result.language !== "hindi"
                                                   ? <div
                                                       className="max-w-none"
