@@ -183,13 +183,20 @@ export function ResultTextAnalysis({
   // ── Clean text for alignment ────────────────────────────────────────────────
   const cleanPara = /\[\[PARA?\]?\]?|\[\[PAR\]?/g;
 
+  // Typing results must compare the same plain-text snapshots used when the
+  // score was calculated. The display versions can contain [[PARA]] markers
+  // and rich-text HTML, which can shift DP alignment around repeated words.
   const alignOriginal = isAllahabadHC
     ? (originalTextClean ?? stripHtml(originalText)).replace(cleanPara, "").replace(/\s+/g, " ").trim()
-    : stripHtml(originalText);
+    : contentType === "typing"
+      ? (originalTextClean?.trim() ? originalTextClean : stripHtml(originalText))
+      : stripHtml(originalText);
 
   const alignTyped = isAllahabadHC
     ? (typedTextClean ?? stripHtml(typedText)).replace(cleanPara, "").replace(/\s+/g, " ").trim()
-    : stripHtml(typedText);
+    : contentType === "typing"
+      ? (typedTextClean?.trim() ? typedTextClean : stripHtml(typedText))
+      : stripHtml(typedText);
 
   // ── Alignment ──────────────────────────────────────────────────────────────
   let alignment: AlignmentEntry[];
