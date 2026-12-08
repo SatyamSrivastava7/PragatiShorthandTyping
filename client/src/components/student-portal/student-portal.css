@@ -695,10 +695,11 @@
 /* Targeted dashboard polish: a confident blue-led welcome and clearer practice snapshot. */
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl {
   background:
-    radial-gradient(ellipse at 88% 0%, rgba(112, 150, 196, .28), transparent 42%),
-    linear-gradient(115deg, #304d75 0%, #263d60 58%, #243650 100%) !important;
-  border-color: rgba(226, 235, 247, .22);
-  box-shadow: 0 18px 42px rgba(38, 57, 83, .19) !important;
+    radial-gradient(ellipse at 88% 0%, rgba(77, 190, 255, .34), transparent 42%),
+    radial-gradient(ellipse at 12% 100%, rgba(88, 111, 218, .22), transparent 46%),
+    linear-gradient(112deg, #123c77 0%, #1c5799 50%, #263f78 100%) !important;
+  border-color: rgba(220, 236, 255, .28);
+  box-shadow: 0 18px 42px rgba(23, 54, 106, .24) !important;
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl::after {
@@ -712,8 +713,8 @@
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .student-dashboard-stats > div {
-  background: rgba(244, 248, 253, .11) !important;
-  border-color: rgba(229, 238, 249, .23) !important;
+  background: rgba(244, 248, 253, .13) !important;
+  border-color: rgba(229, 238, 249, .27) !important;
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .student-dashboard-stats > div p:last-child {
