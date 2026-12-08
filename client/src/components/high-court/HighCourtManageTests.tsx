@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Edit, Loader2, RefreshCw, Search, Trash2, FolderPen } from "lucide-react";
+import { Award, Edit, Loader2, RefreshCw, Search, Trash2, FolderPen, FolderPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { format } from "date-fns";
 import { highCourtApi, HIGH_COURT_PAPERS, type HighCourtFolder, type HighCourtTestSet, type HighCourtTestType } from "@/lib/highCourt";
 import { PaperFields, type PaperForm } from "./HighCourtAdminForm";
+import { HighCourtFolderSelector } from "./HighCourtFolderSelector";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ export function HighCourtManageTests() {
   const [renameFolderId, setRenameFolderId] = useState("");
   const [renameFolderName, setRenameFolderName] = useState("");
   const [movingFolderSetId, setMovingFolderSetId] = useState<number | null>(null);
+  const [folderDialogSetId, setFolderDialogSetId] = useState<number | null>(null);
 
   const fetchSets = async (offset = 0, append = false, forceRefresh = false) => {
     try {
@@ -91,6 +93,7 @@ export function HighCourtManageTests() {
     try {
       const updated = await highCourtApi.updateTestSet(setId, { folderId });
       setSets((current) => current.map((set) => set.id === setId ? { ...set, folderId: updated.folderId } : set));
+      setFolderDialogSetId(null);
       toast({ title: "Exam folder moved", description: "Its papers and existing results were kept unchanged." });
     } catch (error) {
       toast({ variant: "destructive", title: "Could not move exam folder", description: error instanceof Error ? error.message : "Please try again." });
@@ -333,22 +336,7 @@ export function HighCourtManageTests() {
                       {format(new Date(`${set.dateFor}T00:00:00`), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell className="font-medium">{set.title}</TableCell>
-                    <TableCell>
-                      <select
-                        aria-label={`High Court folder for ${set.title}`}
-                        value={set.folderId ? String(set.folderId) : ""}
-                        onChange={(event) => {
-                          const folderId = Number(event.target.value);
-                          if (Number.isInteger(folderId) && folderId > 0) void changeSetFolder(set.id, folderId);
-                        }}
-                        disabled={movingFolderSetId === set.id || folders.length === 0}
-                        className="h-9 min-w-40 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 disabled:opacity-60"
-                      >
-                        <option value="" disabled>Select folder</option>
-                        {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
-                      </select>
-                      {movingFolderSetId === set.id && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-slate-500" />}
-                    </TableCell>
+                    <TableCell className="text-sm text-slate-600">{folders.find((folder) => folder.id === set.folderId)?.name || "Unassigned"}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1 text-xs">
                         {HIGH_COURT_PAPERS.map((paper) => {
@@ -374,6 +362,36 @@ export function HighCourtManageTests() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <Dialog
+                          open={folderDialogSetId === set.id}
+                          onOpenChange={(open) => setFolderDialogSetId(open ? set.id : null)}
+                        >
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-amber-700 hover:bg-amber-50"
+                              title="Change folder"
+                              aria-label={`Change folder for ${set.title}`}
+                              onClick={() => setFolderDialogSetId(set.id)}
+                            >
+                              <FolderPlus className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Change High Court Folder</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              <p className="text-sm text-muted-foreground">Choose an existing folder or create a new one. The exam papers and results stay unchanged.</p>
+                              <HighCourtFolderSelector
+                                selectedFolderId={set.folderId}
+                                onFolderSelect={(folderId) => changeSetFolder(set.id, folderId)}
+                              />
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                        {movingFolderSetId === set.id && <Loader2 className="h-4 w-4 animate-spin text-slate-500" />}
                         <Dialog
                           open={editingSet?.id === set.id}
                           onOpenChange={(open) => {

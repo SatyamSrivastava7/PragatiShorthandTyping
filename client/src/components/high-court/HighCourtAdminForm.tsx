@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { CheckCircle2, ClipboardPenLine, FileText, Loader2, Upload, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import { highCourtApi, type HighCourtFolder, type HighCourtTestType } from "@/lib/highCourt";
+import { highCourtApi, type HighCourtTestType } from "@/lib/highCourt";
+import { HighCourtFolderSelector } from "./HighCourtFolderSelector";
 import { useToast } from "@/hooks/use-toast";
 
 export type PaperForm = { title: string; text: string; duration: string; pdfFile?: string; youtubeLink?: string };
@@ -114,16 +115,7 @@ export function HighCourtAdminForm() {
   const [selectedPaperTypes, setSelectedPaperTypes] = useState<HighCourtTestType[]>(["typing"]);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
-  const [folders, setFolders] = useState<HighCourtFolder[]>([]);
-  const [folderId, setFolderId] = useState("");
-  const [newFolderName, setNewFolderName] = useState("");
-
-  useEffect(() => {
-    highCourtApi.getFolders().then((items) => {
-      setFolders(items);
-      if (items[0]) setFolderId(String(items[0].id));
-    }).catch(() => toast({ variant: "destructive", title: "Could not load High Court folders" }));
-  }, []);
+  const [folderId, setFolderId] = useState<number | null>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -135,7 +127,7 @@ export function HighCourtAdminForm() {
       });
       return;
     }
-    if (!folderId || (folderId === "new" && !newFolderName.trim())) {
+    if (!folderId) {
       toast({ variant: "destructive", title: "Choose a High Court folder", description: "Select an existing folder or enter a name for a new one." });
       return;
     }
@@ -162,9 +154,6 @@ export function HighCourtAdminForm() {
     }
     setSaving(true);
     try {
-      const selectedFolderId = folderId === "new"
-        ? (await highCourtApi.createFolder(newFolderName.trim())).id
-        : Number(folderId);
       const tests = selectedPaperTypes.map((type) => {
         const paper = papers[type];
         return {
@@ -178,18 +167,12 @@ export function HighCourtAdminForm() {
       });
       await highCourtApi.createTestSet({
         title: setTitle,
-        folderId: selectedFolderId,
+        folderId,
         dateFor,
         tests,
       });
       setCreated(setTitle);
       setSetTitle("");
-      setNewFolderName("");
-      if (folderId === "new") {
-        const refreshed = await highCourtApi.getFolders();
-        setFolders(refreshed);
-        setFolderId(String(selectedFolderId));
-      }
       setDateFor(today());
       setTyping(initialPaper("Typing Paper"));
       setPitman(initialPaper("Pitman Paper"));
@@ -229,19 +212,13 @@ export function HighCourtAdminForm() {
             <CardTitle className="flex items-center gap-2"><ClipboardPenLine className="h-5 w-5 text-amber-700" /> Exam folder</CardTitle>
           <CardDescription>Use a clear name such as “High Court Main Examination – Set 01”. Papers can be added to this folder over time.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-[1fr_180px]">
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_180px]">
             <div className="space-y-2">
               <Label htmlFor="high-court-folder-name">Exam folder name</Label>
               <Input id="high-court-folder-name" value={setTitle} onChange={(e) => setSetTitle(e.target.value)} placeholder="High Court Main Examination – Set 01" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="high-court-parent-folder">High Court folder</Label>
-              <select id="high-court-parent-folder" value={folderId} onChange={(event) => setFolderId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">Select folder</option>
-                {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
-                <option value="new">+ Create new folder</option>
-              </select>
-              {folderId === "new" && <Input value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} placeholder="e.g. Patna High Court" aria-label="New High Court folder name" />}
+              <HighCourtFolderSelector selectedFolderId={folderId} onFolderSelect={setFolderId} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="high-court-date">Schedule date</Label>
