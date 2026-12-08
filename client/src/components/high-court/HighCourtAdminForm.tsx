@@ -209,16 +209,16 @@ export function HighCourtAdminForm() {
       <form onSubmit={submit} className="space-y-5">
         <Card className="border-amber-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><ClipboardPenLine className="h-5 w-5 text-amber-700" /> Exam folder</CardTitle>
-          <CardDescription>Use a clear name such as “High Court Main Examination – Set 01”. Papers can be added to this folder over time.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><ClipboardPenLine className="h-5 w-5 text-amber-700" /> Test set</CardTitle>
+            <CardDescription>Give this test set a clear title, such as “High Court Main Examination – Set 01”. You can add papers later.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_180px]">
             <div className="space-y-2">
-              <Label htmlFor="high-court-folder-name">Exam folder name</Label>
-              <Input id="high-court-folder-name" value={setTitle} onChange={(e) => setSetTitle(e.target.value)} placeholder="High Court Main Examination – Set 01" required />
+              <Label htmlFor="high-court-test-set-title">Test Set Title</Label>
+              <Input id="high-court-test-set-title" value={setTitle} onChange={(e) => setSetTitle(e.target.value)} placeholder="High Court Main Examination – Set 01" required />
             </div>
             <div className="space-y-2">
-              <HighCourtFolderSelector selectedFolderId={folderId} onFolderSelect={setFolderId} />
+              <HighCourtFolderSelector selectedFolderId={folderId} onFolderSelect={setFolderId} label="Test Folder" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="high-court-date">Schedule date</Label>
