@@ -67,6 +67,7 @@ import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
 import { queryClient } from "@/lib/queryClient";
 import { HighCourtResultsPanel, HighCourtStudentArea } from "@/components/high-court/HighCourtStudentPanels";
+import { highCourtApi } from "@/lib/highCourt";
 import "@/components/student-portal/student-portal.css";
 
 export default function StudentDashboard() {
@@ -606,6 +607,12 @@ export default function StudentDashboard() {
     staleTime: 1000 * 60 * 2,
   });
 
+  const highCourtCountQuery = useQuery({
+    queryKey: ["high-court", "test-set-count"],
+    queryFn: () => highCourtApi.getTestSetCount(),
+    staleTime: 1000 * 60 * 2,
+  });
+
   return (
     <div className="student-portal space-y-6">
       {/* Enhanced Header */}
@@ -752,6 +759,14 @@ export default function StudentDashboard() {
           <div className="student-stat student-stat-court">
             <span className="student-stat-value">{countsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading High Court typing tests" /> : (countsQuery.data?.['allahabad-hc'] ?? 0)}</span>
             <span className="student-stat-label">High Court Typing</span>
+          </div>
+          <div className="student-stat student-stat-high-court">
+            <span className="student-stat-value">
+              {highCourtCountQuery.isLoading
+                ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading High Court assessments" />
+                : highCourtCountQuery.isError ? "—" : highCourtCountQuery.data ?? 0}
+            </span>
+            <span className="student-stat-label">High Court</span>
           </div>
           <div className="student-stat student-stat-results">
             <span className="student-stat-value">{typingResultsCount + shorthandResultsCount}</span>

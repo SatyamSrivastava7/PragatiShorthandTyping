@@ -196,6 +196,10 @@ function normalizeGroupedResult(group: any): HighCourtGroupedResult {
 
 export const highCourtApi = {
   getFolders: async () => request<HighCourtFolder[]>("/api/high-court/folders", { cache: "no-store" }),
+  getTestSetCount: async () => {
+    const response = await request<{ count: number }>("/api/high-court/test-sets/count", { cache: "no-store" });
+    return response.count;
+  },
   createFolder: async (name: string) => request<HighCourtFolder>("/api/high-court/folders", { method: "POST", body: JSON.stringify({ name }) }),
   renameFolder: async (id: number, name: string) => request<HighCourtFolder>(`/api/high-court/folders/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
   getTestSets: async (options: { limit?: number; offset?: number; forceRefresh?: boolean; folderId?: number } = {}) => {

@@ -2043,6 +2043,20 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/high-court/test-sets/count", async (req, res) => {
+    try {
+      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
+      const currentUser = await storage.getUser(req.session.userId);
+      if (!currentUser) return res.status(401).json({ message: "Unauthorized" });
+
+      const count = await storage.getHighCourtTestSetCount(currentUser.role !== "admin");
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching High Court test-set count:", error);
+      res.status(500).json({ message: "Failed to fetch High Court test-set count" });
+    }
+  });
+
   // Student/Admin: get a single test set with its tests (no text for students)
   app.get("/api/high-court/test-sets/:id", async (req, res) => {
     try {

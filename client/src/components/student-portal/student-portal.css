@@ -546,7 +546,7 @@
 
 .student-portal .student-dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .student-portal .student-stat {
@@ -577,6 +577,7 @@
 .student-portal .student-stat-typing { border-left-color: #426b9a; }
 .student-portal .student-stat-shorthand { border-left-color: #a05d4f; }
 .student-portal .student-stat-court { border-left-color: #79658d; }
+.student-portal .student-stat-high-court { border-left-color: #a47b3f; }
 .student-portal .student-stat-results { border-left-color: #477c7a; }
 
 .student-portal .student-learning-tabs {
@@ -687,6 +688,10 @@
   }
   .student-portal .student-stat {
     padding-inline: .55rem;
+  }
+  .student-portal .student-dashboard-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: .7rem;
   }
 }
 

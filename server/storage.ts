@@ -146,6 +146,7 @@ export interface IStorage {
   createHighCourtTest(test: InsertHighCourtTest): Promise<HighCourtTest>;
   getAllHighCourtTestSets(): Promise<HighCourtTestSet[]>;
   getHighCourtTestSetsPage(limit: number, offset: number, onlyEnabled?: boolean, folderId?: number): Promise<HighCourtTestSet[]>;
+  getHighCourtTestSetCount(onlyEnabled?: boolean): Promise<number>;
   getHighCourtTestSet(id: number): Promise<HighCourtTestSet | undefined>;
   getHighCourtTestsBySet(testSetId: number): Promise<HighCourtTest[]>;
   getHighCourtTestSummariesBySet(testSetId: number): Promise<Array<Pick<HighCourtTest, "id" | "testSetId" | "title" | "type" | "duration" | "createdAt">>>;
@@ -935,6 +936,14 @@ export class DatabaseStorage implements IStorage {
       .limit(limit)
       .offset(offset);
     return await query;
+  }
+
+  async getHighCourtTestSetCount(onlyEnabled = false): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(highCourtTestSets)
+      .where(onlyEnabled ? eq(highCourtTestSets.isEnabled, true) : undefined);
+    return Number(row?.count ?? 0);
   }
 
   async getHighCourtTestSet(id: number): Promise<HighCourtTestSet | undefined> {
