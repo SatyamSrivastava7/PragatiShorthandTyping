@@ -348,12 +348,6 @@ interface EditTestModalProps {
   setEditVideo100wpmLink: (link: string) => void;
   editVideo120wpmLink: string;
   setEditVideo120wpmLink: (link: string) => void;
-  editPitmanPdfFile: File | null;
-  setEditPitmanPdfFile: (file: File | null) => void;
-  editPitmanPdfFileName: string;
-  setEditPitmanPdfFileName: (fileName: string) => void;
-  editPitmanPdfUrl: string | null;
-  setEditPitmanPdfUrl: (url: string | null) => void;
   editSelectedTestFolderId: number | null;
   setEditSelectedTestFolderId: (folderId: number | null) => void;
   isEditingTest: boolean;
@@ -386,12 +380,6 @@ function EditTestModalComponent({
   setEditVideo100wpmLink,
   editVideo120wpmLink,
   setEditVideo120wpmLink,
-  editPitmanPdfFile,
-  setEditPitmanPdfFile,
-  editPitmanPdfFileName,
-  setEditPitmanPdfFileName,
-  editPitmanPdfUrl,
-  setEditPitmanPdfUrl,
   editSelectedTestFolderId,
   setEditSelectedTestFolderId,
   isEditingTest,
@@ -570,59 +558,6 @@ function EditTestModalComponent({
             </div>
           )}
 
-          {/* PDF section for pitman tests */}
-          {testId && content.find(c => c.id === testId)?.type === 'pitman' && (
-            <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-4">
-              <h3 className="font-medium text-purple-900 flex items-center gap-2">
-                <BookOpen className="h-4 w-4" />
-                PDF Document
-              </h3>
-              <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">
-                  Upload or Update PDF File
-                </Label>
-                <div className="border-2 border-dashed border-purple-300 rounded-lg p-6 text-center cursor-pointer hover:bg-purple-100/50 transition-colors"
-                  onClick={() => document.getElementById("edit-pitman-pdf-input")?.click()}
-                >
-                  {editPitmanPdfFileName ? (
-                    <div className="space-y-2">
-                      <div className="text-lg font-semibold text-purple-700">✓ File Selected</div>
-                      <p className="text-sm text-purple-600">{editPitmanPdfFileName}</p>
-                      <p className="text-xs text-gray-500">Click to change file</p>
-                    </div>
-                  ) : editPitmanPdfUrl ? (
-                    <div className="space-y-2">
-                      <div className="text-lg font-semibold text-purple-700">📄 Current PDF</div>
-                      <p className="text-xs text-gray-500">Click to replace file</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <p className="text-lg text-purple-600">📁 Click or drag PDF here</p>
-                      <p className="text-sm text-gray-500">Max 50MB, PDF only</p>
-                    </div>
-                  )}
-                </div>
-                <input
-                  id="edit-pitman-pdf-input"
-                  type="file"
-                  accept="application/pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file && file.size > 50 * 1024 * 1024) {
-                      alert("File size must be less than 50MB");
-                      return;
-                    }
-                    if (file) {
-                      setEditPitmanPdfFile(file);
-                      setEditPitmanPdfFileName(file.name);
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
           <RichTextEditor
             label="Content Text (Transcript)"
             value={editTextContent}
@@ -683,7 +618,7 @@ export default function AdminDashboard() {
   
   // Selected results for download
   const [selectedResultIds, setSelectedResultIds] = useState<number[]>([]);
-  const [activeResultsTab, setActiveResultsTab] = useState<'typing' | 'shorthand' | 'pitman' | 'allahabad-hc' | 'high-court'>('typing');
+  const [activeResultsTab, setActiveResultsTab] = useState<'typing' | 'shorthand' | 'allahabad-hc' | 'high-court'>('typing');
 
   // High Court admin results (combined 3-paper results across all students)
   const [highCourtResults, setHighCourtResults] = useState<HighCourtGroupedResult[]>([]);
@@ -714,11 +649,6 @@ export default function AdminDashboard() {
     undefined,
     activeTab === "results" && hasVisitedResults,
     { type: 'shorthand', limit: 50 }
-  );
-  const { results: pitmanResults, fetchNextPage: fetchNextPitman, isFetchingNextPage: isFetchingNextPitman, hasNextPage: hasNextPitman } = useResults(
-    undefined,
-    activeTab === "results" && hasVisitedResults,
-    { type: 'pitman', limit: 50 }
   );
   const { results: allahabadHCResults, fetchNextPage: fetchNextAllahabadHC, isFetchingNextPage: isFetchingNextAllahabadHC, hasNextPage: hasNextAllahabadHC } = useResults(
     undefined,
@@ -1146,7 +1076,7 @@ export default function AdminDashboard() {
 
   // Upload State
   const [title, setTitle] = useState("");
-  const [contentType, setContentType] = useState<"typing" | "shorthand" | "pitman" | "allahabad-hc">(
+  const [contentType, setContentType] = useState<"typing" | "shorthand" | "allahabad-hc">(
     "typing",
   );
   const [textContent, setTextContent] = useState("");
@@ -1160,10 +1090,6 @@ export default function AdminDashboard() {
   const [video80wpmLink, setVideo80wpmLink] = useState("");
   const [video100wpmLink, setVideo100wpmLink] = useState("");
   const [video120wpmLink, setVideo120wpmLink] = useState("");
-
-  // PDF file state for Pitman Book Exercise
-  const [pitmanPdfFile, setPitmanPdfFile] = useState<File | null>(null);
-  const [pitmanPdfFileName, setPitmanPdfFileName] = useState("");
 
   // Folder state for organizing tests
   const [selectedTestFolderId, setSelectedTestFolderId] = useState<number | null>(null);
@@ -1183,11 +1109,6 @@ export default function AdminDashboard() {
   const [editVideo80wpmLink, setEditVideo80wpmLink] = useState("");
   const [editVideo100wpmLink, setEditVideo100wpmLink] = useState("");
   const [editVideo120wpmLink, setEditVideo120wpmLink] = useState("");
-  
-  // Edit PDF file state for Pitman Book Exercise
-  const [editPitmanPdfFile, setEditPitmanPdfFile] = useState<File | null>(null);
-  const [editPitmanPdfFileName, setEditPitmanPdfFileName] = useState("");
-  const [editPitmanPdfUrl, setEditPitmanPdfUrl] = useState<string | null>(null);
   
   const [isTestEditModalOpen, setIsTestEditModalOpen] = useState(false);
   const [isEditingTest, setIsEditingTest] = useState(false);
@@ -1431,16 +1352,6 @@ export default function AdminDashboard() {
       return;
     }
 
-    // Check for Pitman specific requirements
-    if (contentType === "pitman" && !pitmanPdfFile) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "PDF file is required for Pitman Book Exercise",
-      });
-      return;
-    }
-
     toast({
       variant: "info",
       title: "Uploading...",
@@ -1451,7 +1362,6 @@ export default function AdminDashboard() {
       // Process text based on test type:
       // - shorthand: strip all HTML (plain text only)
       // - typing / allahabad-hc: strip inline CSS styles (keep paragraph structure, remove TipTap bloat)
-      // - pitman: keep as-is
       const stripInlineStyles = (html: string) =>
         html.replace(/\s*style="([^"]*)"/gi, (_match, styles: string) => {
           const cleaned = styles
@@ -1481,12 +1391,6 @@ export default function AdminDashboard() {
         autoScroll: (contentType === "typing" || contentType === "allahabad-hc") ? autoScroll : true,
       };
 
-      // Handle PDF upload for Pitman Book Exercise
-      if (contentType === "pitman" && pitmanPdfFile) {
-        const pdfBase64 = await fileToBase64(pitmanPdfFile);
-        createData.pdfFile = pdfBase64;
-      }
-
       // Add folder ID if selected
       if (selectedTestFolderId) createData.folderId = selectedTestFolderId;
 
@@ -1509,8 +1413,6 @@ export default function AdminDashboard() {
       setVideo80wpmLink("");
       setVideo100wpmLink("");
       setVideo120wpmLink("");
-      setPitmanPdfFile(null);
-      setPitmanPdfFileName("");
       setSelectedTestFolderId(null);
     } catch (error) {
       toast({
@@ -1595,12 +1497,6 @@ export default function AdminDashboard() {
       setEditVideo80wpmLink(cachedData.video80wpm || "");
       setEditVideo100wpmLink(cachedData.video100wpm || "");
       setEditVideo120wpmLink(cachedData.video120wpm || "");
-      // Set PDF flag if test is pitman
-      if (testToEdit.type === 'pitman' && cachedData.pdfFile) {
-        setEditPitmanPdfUrl("cached");
-      } else {
-        setEditPitmanPdfUrl(null);
-      }
       setIsTestEditModalOpen(true);
       setLastEditedTestId(testId);
       setHasEditChanges(false);
@@ -1652,12 +1548,6 @@ export default function AdminDashboard() {
       setEditVideo100wpmLink(fullContent.video100wpm || "");
       setEditVideo120wpmLink(fullContent.video120wpm || "");
 
-      // Set PDF flag if this is a pitman test with PDF
-      if (fullContent.type === 'pitman' && fullContent.pdfFile) {
-        setEditPitmanPdfUrl("has-pdf");
-      } else {
-        setEditPitmanPdfUrl(null);
-      }
       
       setIsLoadingTestData(false);
     } catch (error) {
@@ -1705,12 +1595,6 @@ export default function AdminDashboard() {
       if (editVideo100wpmLink) updateData.video100wpm = editVideo100wpmLink;
       if (editVideo120wpmLink) updateData.video120wpm = editVideo120wpmLink;
 
-      // Handle PDF upload for Pitman Book Exercise
-      if (editPitmanPdfFile) {
-        const pdfBase64 = await fileToBase64(editPitmanPdfFile);
-        updateData.pdfFile = pdfBase64;
-      }
-
       const updatedContent = await updateContent({
         id: editingTestId,
         data: updateData,
@@ -1755,9 +1639,6 @@ export default function AdminDashboard() {
       setEditVideo80wpmLink("");
       setEditVideo100wpmLink("");
       setEditVideo120wpmLink("");
-      setEditPitmanPdfFile(null);
-      setEditPitmanPdfFileName("");
-      setEditPitmanPdfUrl(null);
       setEditSelectedTestFolderId(null);
       setIsEditingTest(false);
     } catch (error) {
@@ -1933,7 +1814,7 @@ export default function AdminDashboard() {
           new Date(a.submittedAt).getTime(),
       );
 
-  const handleDownloadSelectedResults = async (type: 'typing' | 'shorthand' | 'pitman' | 'allahabad-hc') => {
+  const handleDownloadSelectedResults = async (type: 'typing' | 'shorthand' | 'allahabad-hc') => {
     try {
       if (!selectedResultIds || selectedResultIds.length === 0) {
         toast({
@@ -1988,7 +1869,7 @@ export default function AdminDashboard() {
 
       // Sort according to requested type:
       // - typing/allahabad-hc: highest netSpeed first (descending)
-      // - shorthand/pitman: lowest mistake% first (ascending)
+      // - shorthand: lowest mistake% first (ascending)
       const sortedResults = [...selectedResults];
       if (type === 'typing' || type === 'allahabad-hc') {
         sortedResults.sort((a, b) => {
@@ -2036,8 +1917,6 @@ export default function AdminDashboard() {
         title = 'Shorthand Test Results Report';
       } else if (type === 'typing') {
         title = 'Typing Test Results Report';
-      } else if (type === 'pitman') {
-        title = 'Pitman Test Results Report';
       } else if (type === 'allahabad-hc') {
         title = 'Allahabad HC Typing Test Results Report';
       } else {
@@ -2134,7 +2013,6 @@ export default function AdminDashboard() {
 
   const displayTypingResults = filterResultsByStudent(typingResults);
   const displayShorthandResults = filterResultsByStudent(shorthandResults);
-  const displayPitmanResults = filterResultsByStudent(pitmanResults);
   const displayAllahabadHCResults = filterResultsByStudent(allahabadHCResults);
 
   const filteredStudents = users
@@ -2164,7 +2042,7 @@ export default function AdminDashboard() {
         return (
           <div className="space-y-6">
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card className="border-0 shadow-md bg-gradient-to-br from-blue-500 to-blue-600 text-white">
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between">
@@ -2568,43 +2446,6 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-              <Card
-                className={cn(
-                  "cursor-pointer transition-all duration-200 border-2",
-                  contentType === "pitman"
-                    ? "border-purple-500 bg-purple-50/50 shadow-md"
-                    : "border-transparent hover:border-slate-200 hover:shadow-sm",
-                )}
-                onClick={() => setContentType("pitman")}
-              >
-                <CardContent className="p-5 flex items-center gap-4">
-                  <div
-                    className={cn(
-                      "p-3 rounded-xl",
-                      contentType === "pitman"
-                        ? "bg-purple-500 text-white"
-                        : "bg-slate-100 text-slate-500",
-                    )}
-                  >
-                    <BookOpen className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h3
-                      className={cn(
-                        "font-semibold",
-                        contentType === "pitman"
-                          ? "text-purple-700"
-                          : "text-gray-700",
-                      )}
-                    >
-                      Pitman Book Exercise
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      PDF-based shorthand exercise
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
 
             {/* Allahabad HC Typing Test Section */}
@@ -2659,9 +2500,7 @@ export default function AdminDashboard() {
                         ? "bg-blue-100"
                         : contentType === "shorthand"
                           ? "bg-orange-100"
-                          : contentType === "pitman"
-                            ? "bg-purple-100"
-                            : "bg-red-100",
+                          : "bg-red-100",
                     )}
                   >
                     {contentType === "typing" ? (
@@ -2675,19 +2514,15 @@ export default function AdminDashboard() {
                       />
                     ) : contentType === "shorthand" ? (
                       <Mic className="h-4 w-4 text-orange-600" />
-                    ) : contentType === "pitman" ? (
-                      <BookOpen className="h-4 w-4 text-purple-600" />
                     ) : (
                       <Keyboard className="h-4 w-4 text-red-600" />
                     )}
                   </div>
-                  {contentType === "typing"
-                    ? "Typing Test Details"
-                    : contentType === "shorthand"
-                      ? "Shorthand Test Details"
-                      : contentType === "pitman"
-                        ? "Pitman Book Exercise Details"
-                        : "Allahabad HC Typing Test Details"}
+                      {contentType === "typing"
+                        ? "Typing Test Details"
+                        : contentType === "shorthand"
+                          ? "Shorthand Test Details"
+                          : "Allahabad HC Typing Test Details"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6">
@@ -2732,7 +2567,7 @@ export default function AdminDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">
-                        Duration {(contentType === "typing" || contentType === "pitman" || contentType === "allahabad-hc") ? "(2-60 min)" : "(2-90 min)"}
+                        Duration {(contentType === "typing" || contentType === "allahabad-hc") ? "(2-60 min)" : "(2-90 min)"}
                       </Label>
                       <Select value={duration} onValueChange={setDuration}>
                         <SelectTrigger className="bg-white">
@@ -2855,52 +2690,6 @@ export default function AdminDashboard() {
                     </div>
                   )}
 
-                  {contentType === "pitman" && (
-                    <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-4">
-                      <h3 className="font-medium text-purple-900 flex items-center gap-2">
-                        <BookOpen className="h-4 w-4" />
-                        PDF Document (Required)
-                      </h3>
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium text-gray-700">
-                          Upload PDF File
-                        </Label>
-                        <div className="border-2 border-dashed border-purple-300 rounded-lg p-6 text-center cursor-pointer hover:bg-purple-100/50 transition-colors"
-                          onClick={() => document.getElementById("pitman-pdf-input")?.click()}
-                        >
-                          {pitmanPdfFileName ? (
-                            <div className="space-y-2">
-                              <div className="text-lg font-semibold text-purple-700">✓ File Selected</div>
-                              <p className="text-sm text-purple-600">{pitmanPdfFileName}</p>
-                              <p className="text-xs text-gray-500">Click to change file</p>
-                            </div>
-                          ) : (
-                            <div className="space-y-2">
-                              <div className="text-3xl">📄</div>
-                              <p className="text-sm font-medium text-gray-700">Click to upload PDF</p>
-                              <p className="text-xs text-gray-500">or drag and drop</p>
-                            </div>
-                          )}
-                        </div>
-                        <input
-                          id="pitman-pdf-input"
-                          type="file"
-                          accept=".pdf"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              setPitmanPdfFile(file);
-                              setPitmanPdfFileName(file.name);
-                            }
-                          }}
-                          className="hidden"
-                          required
-                        />
-                        <p className="text-xs text-gray-500">Maximum file size: 50MB. Supported format: PDF</p>
-                      </div>
-                    </div>
-                  )}
-
                   <RichTextEditor
                     label="Content Text (Transcript)"
                     value={textContent}
@@ -2985,7 +2774,6 @@ export default function AdminDashboard() {
                 {[
                   { type: "typing", tests: visibleTypingTests, allTests: typingTests, observerRef: typingObserverRef, hasMore: hasMoreTyping },
                   { type: "shorthand", tests: visibleShorthandTests, allTests: shorthandTests, observerRef: shorthandObserverRef, hasMore: hasMoreShorthand },
-                  { type: "pitman", tests: visiblePitmanTests, allTests: pitmanTests, observerRef: pitmanObserverRef, hasMore: hasMorePitman },
                   { type: "allahabad-hc", tests: visibleAllahabadHCTests, allTests: allahabadHCTests, observerRef: allahabadHCObserverRef, hasMore: hasMoreAllahabadHC },
                 ].map(({ type, tests: visibleTests, allTests, observerRef, hasMore }) => {
                   const testCount = allTests.length;
@@ -3799,7 +3587,7 @@ export default function AdminDashboard() {
                   defaultValue="typing"
                   value={activeResultsTab}
                   onValueChange={(tab) => {
-                    setActiveResultsTab(tab as 'typing' | 'shorthand' | 'pitman' | 'allahabad-hc' | 'high-court');
+                    setActiveResultsTab(tab as 'typing' | 'shorthand' | 'allahabad-hc' | 'high-court');
                     setSelectedResultIds([]); // Clear selections when switching tabs
                     setSelectedHighCourtKeys([]);
                   }}
@@ -3818,12 +3606,6 @@ export default function AdminDashboard() {
                         className="data-[state=active]:bg-orange-100 data-[state=active]:text-orange-700"
                       >
                         <Mic className="h-4 w-4 mr-2" /> Shorthand Results
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="pitman"
-                        className="data-[state=active]:bg-red-100 data-[state=active]:text-red-700"
-                      >
-                        <BookOpen className="h-4 w-4 mr-2" /> Pitman Results
                       </TabsTrigger>
                       <TabsTrigger
                         value="allahabad-hc"
@@ -3879,7 +3661,7 @@ export default function AdminDashboard() {
                     </Button>
                   </div>
 
-                  {["typing", "shorthand", "pitman", "allahabad-hc"].map((type) => (
+                  {["typing", "shorthand", "allahabad-hc"].map((type) => (
                     <TabsContent key={type} value={type} className="m-0">
                       <div className="max-h-[500px] overflow-auto">
                         <Table>
@@ -3887,9 +3669,9 @@ export default function AdminDashboard() {
                             <TableRow>
                               <TableHead className="w-12">
                                 <Checkbox
-                                  checked={selectedResultIds.length > 0 && selectedResultIds.length === (type === "typing" ? displayTypingResults?.length : type === "shorthand" ? displayShorthandResults?.length : type === "pitman" ? displayPitmanResults?.length : displayAllahabadHCResults?.length)}
+                                  checked={selectedResultIds.length > 0 && selectedResultIds.length === (type === "typing" ? displayTypingResults?.length : type === "shorthand" ? displayShorthandResults?.length : displayAllahabadHCResults?.length)}
                                   onCheckedChange={(checked) => {
-                                    const results = type === "typing" ? displayTypingResults : type === "shorthand" ? displayShorthandResults : type === "pitman" ? displayPitmanResults : displayAllahabadHCResults;
+                                    const results = type === "typing" ? displayTypingResults : type === "shorthand" ? displayShorthandResults : displayAllahabadHCResults;
                                     if (checked) {
                                       const resultIds = results?.map(r => r.id) || [];
                                       const combined = [...selectedResultIds, ...resultIds];
@@ -3922,7 +3704,7 @@ export default function AdminDashboard() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {(type === "typing" ? displayTypingResults : type === "shorthand" ? displayShorthandResults : type === "pitman" ? displayPitmanResults : displayAllahabadHCResults)?.map(
+                            {(type === "typing" ? displayTypingResults : type === "shorthand" ? displayShorthandResults : displayAllahabadHCResults)?.map(
                               (result) => (
                                 <TableRow
                                   key={result.id}
@@ -4240,27 +4022,6 @@ export default function AdminDashboard() {
                               <>
                                 <ChevronDown className="h-4 w-4 mr-2" />
                                 Load More Shorthand Results
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                      )}
-                      {type === "pitman" && hasNextPitman && (
-                        <div className="flex justify-center py-4">
-                          <Button
-                            variant="outline"
-                            onClick={() => fetchNextPitman()}
-                            disabled={isFetchingNextPitman}
-                          >
-                            {isFetchingNextPitman ? (
-                              <>
-                                <Spinner className="h-4 w-4 mr-2" />
-                                Loading...
-                              </>
-                            ) : (
-                              <>
-                                <ChevronDown className="h-4 w-4 mr-2" />
-                                Load More Pitman Results
                               </>
                             )}
                           </Button>
@@ -5592,12 +5353,6 @@ export default function AdminDashboard() {
         setEditVideo100wpmLink={setEditVideo100wpmLink}
         editVideo120wpmLink={editVideo120wpmLink}
         setEditVideo120wpmLink={setEditVideo120wpmLink}
-        editPitmanPdfFile={editPitmanPdfFile}
-        setEditPitmanPdfFile={setEditPitmanPdfFile}
-        editPitmanPdfFileName={editPitmanPdfFileName}
-        setEditPitmanPdfFileName={setEditPitmanPdfFileName}
-        editPitmanPdfUrl={editPitmanPdfUrl}
-        setEditPitmanPdfUrl={setEditPitmanPdfUrl}
         editSelectedTestFolderId={editSelectedTestFolderId}
         setEditSelectedTestFolderId={setEditSelectedTestFolderId}
         isEditingTest={isEditingTest}

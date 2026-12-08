@@ -77,7 +77,7 @@ export default function StudentDashboard() {
     try {
       const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
       const tab = params.get('tab');
-      return tab && ['typing_tests', 'shorthand_tests', 'pitman_tests', 'allahabad-hc_tests', 'high-court_tests', 'results', 'store'].includes(tab) 
+      return tab && ['typing_tests', 'shorthand_tests', 'allahabad-hc_tests', 'high-court_tests', 'results', 'store'].includes(tab)
         ? tab 
         : 'typing_tests';
     } catch {
@@ -357,19 +357,6 @@ export default function StudentDashboard() {
     gcTime: 1000 * 60 * 15, // 15 minutes
   });
 
-  const pitmanResultsQuery = useInfiniteQuery({
-    queryKey: ['results', 'paged', 'pitman', currentUser?.id],
-    queryFn: async ({ pageParam = 0 }) => {
-      const res = await (await import('@/lib/api')).resultsApi.getPaged({ studentId: currentUser?.id, type: 'pitman', limit: PAGE_SIZE_RESULTS, offset: pageParam });
-      return res;
-    },
-    initialPageParam: 0,
-    enabled: activeTab === 'results' && !!currentUser?.id,
-    getNextPageParam: (lastPage: any[], pages: any[][]) => (lastPage.length === PAGE_SIZE_RESULTS ? pages.reduce((acc: number, p: any[]) => acc + p.length, 0) : undefined),
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    gcTime: 1000 * 60 * 15, // 15 minutes
-  });
-
   const allahabadHCResultsQuery = useInfiniteQuery({
     queryKey: ['results', 'paged', 'allahabad-hc', currentUser?.id],
     queryFn: async ({ pageParam = 0 }) => {
@@ -604,7 +591,6 @@ export default function StudentDashboard() {
 
   const typingResultsCount = (resultsCountsQuery.data?.typing) ?? 0;
   const shorthandResultsCount = resultsCountsQuery.data?.shorthand ?? 0;
-  const pitmanResultsCount = resultsCountsQuery.data?.pitman ?? 0;
   const highCourtTypingResultsCount = (resultsCountsQuery.data as any)?.['high-court-typing'] ?? 0;
   const highCourtShorthandResultsCount = (resultsCountsQuery.data as any)?.['high-court-shorthand'] ?? 0;
   const highCourtPitmanResultsCount = (resultsCountsQuery.data as any)?.['high-court-pitman'] ?? 0;
@@ -747,7 +733,7 @@ export default function StudentDashboard() {
           </div>
 
           {/* Stats Section */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             <div className="bg-gradient-to-br from-blue-500/30 to-blue-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-blue-400/50 hover:border-blue-300 hover:from-blue-500/40 hover:to-blue-600/40 transition-all">
               <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-100" /> : (countsQuery.data?.typing ?? 0)}</p>
               <p className="text-xs text-blue-50 font-semibold">Typing Tests</p>
@@ -756,16 +742,12 @@ export default function StudentDashboard() {
               <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-orange-100" /> : (countsQuery.data?.shorthand ?? 0)}</p>
               <p className="text-xs text-orange-50 font-semibold">Shorthand</p>
             </div>
-            <div className="bg-gradient-to-br from-red-500/30 to-red-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-red-400/50 hover:border-red-300 hover:from-red-500/40 hover:to-red-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-red-100" /> : (countsQuery.data?.pitman ?? 0)}</p>
-              <p className="text-xs text-red-50 font-semibold">Pitman</p>
-            </div>
             <div className="bg-gradient-to-br from-violet-500/30 to-violet-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-violet-400/50 hover:border-violet-300 hover:from-violet-500/40 hover:to-violet-600/40 transition-all">
               <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-violet-100" /> : (countsQuery.data?.['allahabad-hc'] ?? 0)}</p>
               <p className="text-xs text-violet-50 font-semibold">Allahabad HC</p>
             </div>
             <div className="bg-gradient-to-br from-green-500/30 to-green-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-green-400/50 hover:border-green-300 hover:from-green-500/40 hover:to-green-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{(typingResultsCount + shorthandResultsCount + pitmanResultsCount)}</p>
+              <p className="text-3xl font-bold text-white mb-1">{(typingResultsCount + shorthandResultsCount)}</p>
               <p className="text-xs text-green-50 font-semibold">Results</p>
             </div>
           </div>
@@ -773,7 +755,7 @@ export default function StudentDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)} className="w-full">
-        <TabsList className="grid w-full grid-cols-7 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
+        <TabsList className="grid w-full grid-cols-6 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
           <TabsTrigger
             value="typing_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
@@ -784,19 +766,13 @@ export default function StudentDashboard() {
             value="shorthand_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
-            <Mic className="h-4 w-4" /> Shorthand
-          </TabsTrigger>
-          <TabsTrigger
-            value="pitman_tests"
-            className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-red-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
-          >
-            <BookOpen className="h-4 w-4" /> Pitman Exercise
+            <Mic className="h-4 w-4" /> Shorthand Test
           </TabsTrigger>
           <TabsTrigger
             value="allahabad-hc_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-violet-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
-            <Keyboard className="h-4 w-4" /> Alld HC Typing
+            <Keyboard className="h-4 w-4" /> High Court Typing
           </TabsTrigger>
           <TabsTrigger
             value="high-court_tests"
@@ -1929,13 +1905,13 @@ export default function StudentDashboard() {
               </div>
               <div>
                 <h3 className="font-bold text-xl text-gray-900">My Results</h3>
-                <p className="text-sm text-gray-600">{(typingResultsCount + shorthandResultsCount + pitmanResultsCount)} total results</p>
+                <p className="text-sm text-gray-600">{(typingResultsCount + shorthandResultsCount)} total results</p>
               </div>
             </div>
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <Card className="border-0 shadow-md bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:shadow-lg transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
@@ -1962,19 +1938,6 @@ export default function StudentDashboard() {
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-0 shadow-md bg-gradient-to-br from-red-500 to-red-600 text-white hover:shadow-lg transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-red-100 font-medium">Pitman Tests</p>
-                    <p className="text-3xl font-bold mt-1">{pitmanResultsCount}</p>
-                  </div>
-                  <div className="p-3 bg-white/20 rounded-xl">
-                    <BookOpen className="h-6 w-6" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
             <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500 to-amber-600 text-white hover:shadow-lg transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
@@ -1993,7 +1956,7 @@ export default function StudentDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-green-100 font-medium">Total Results</p>
-                    <p className="text-3xl font-bold mt-1">{(typingResultsCount + shorthandResultsCount + pitmanResultsCount + highCourtResultsCount)}</p>
+                    <p className="text-3xl font-bold mt-1">{(typingResultsCount + shorthandResultsCount + highCourtResultsCount)}</p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">
                     <BarChart className="h-6 w-6" />
@@ -2014,9 +1977,6 @@ export default function StudentDashboard() {
                     <TabsTrigger value="shorthand_results" className="data-[state=active]:bg-orange-100 data-[state=active]:text-orange-700">
                       <Mic className="h-4 w-4 mr-2" /> Shorthand Results
                     </TabsTrigger>
-                    <TabsTrigger value="pitman_results" className="data-[state=active]:bg-red-100 data-[state=active]:text-red-700">
-                      <BookOpen className="h-4 w-4 mr-2" /> Pitman Results
-                    </TabsTrigger>
                     <TabsTrigger value="allahabad-hc_results" className="data-[state=active]:bg-violet-100 data-[state=active]:text-violet-700">
                       <Keyboard className="h-4 w-4 mr-2" /> Allahabad HC Results
                     </TabsTrigger>
@@ -2030,11 +1990,10 @@ export default function StudentDashboard() {
                   <HighCourtResultsPanel />
                 </TabsContent>
 
-                {["typing", "shorthand", "pitman", "allahabad-hc"].map((type) => {
+                {["typing", "shorthand", "allahabad-hc"].map((type) => {
                   const resultsQuery =
                     type === 'typing' ? typingResultsQuery
                     : type === 'shorthand' ? shorthandResultsQuery
-                    : type === 'pitman' ? pitmanResultsQuery
                     : allahabadHCResultsQuery;
                   const pages = resultsQuery.data?.pages ?? [];
                   const flatResults = pages.flat();
