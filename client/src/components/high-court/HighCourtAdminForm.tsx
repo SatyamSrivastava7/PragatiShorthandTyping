@@ -37,6 +37,7 @@ export function PaperFields({
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
   const [selectedPdfName, setSelectedPdfName] = useState<string | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const pdfReaderRef = useRef<FileReader | null>(null);
   const setReading = (reading: boolean) => {
     setPdfReading(reading);
@@ -99,7 +100,24 @@ export function PaperFields({
         {pitman && (
           <div className="space-y-2">
             <Label>Upload PDF File</Label>
-            <Input type="file" accept="application/pdf,.pdf" onChange={(e) => uploadPdf(e.target.files?.[0])} />
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
+              <Button type="button" variant="outline" onClick={() => pdfInputRef.current?.click()} disabled={pdfReading}>
+                <FileText className="mr-2 h-4 w-4" /> Choose PDF
+              </Button>
+              <Input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                aria-label="Choose Pitman PDF file"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  uploadPdf(file);
+                }}
+              />
+              {!selectedPdfName && !paper.pdfFile && <span className="text-sm text-slate-500">No PDF selected</span>}
+            </div>
             {selectedPdfName && (
               <div aria-live="polite" className={`text-xs font-medium ${pdfReadError ? "text-destructive" : "text-emerald-700"}`}>
                 <p>
