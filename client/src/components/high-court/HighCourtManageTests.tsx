@@ -322,8 +322,8 @@ export function HighCourtManageTests() {
               <TableHeader className="bg-slate-50 sticky top-0">
                 <TableRow>
                   <TableHead className="font-semibold">Date</TableHead>
-                  <TableHead className="font-semibold">Exam Folder</TableHead>
-                  <TableHead className="font-semibold">High Court</TableHead>
+                  <TableHead className="font-semibold">Title</TableHead>
+                  <TableHead className="font-semibold">Folder</TableHead>
                   <TableHead className="font-semibold">Papers</TableHead>
                   <TableHead className="font-semibold">Status</TableHead>
                   <TableHead className="font-semibold text-right">Actions</TableHead>
