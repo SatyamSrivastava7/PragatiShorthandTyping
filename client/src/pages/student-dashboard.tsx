@@ -609,7 +609,7 @@ export default function StudentDashboard() {
   return (
     <div className="student-portal space-y-6">
       {/* Enhanced Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-700 to-purple-800 p-8 text-white shadow-2xl">
+      <div className="student-dashboard-hero relative overflow-hidden rounded-2xl p-8 text-white shadow-2xl">
         <div className="absolute inset-0 bg-grid-white/5 [mask-image:linear-gradient(0deg,transparent,black)]" />
         <div className="relative space-y-4">
           {/* Top Section: Avatar & Name + Expiry */}
@@ -732,70 +732,89 @@ export default function StudentDashboard() {
               );
             })()}
           </div>
-
-          {/* Stats Section */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            <div className="bg-gradient-to-br from-blue-500/30 to-blue-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-blue-400/50 hover:border-blue-300 hover:from-blue-500/40 hover:to-blue-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-100" /> : (countsQuery.data?.typing ?? 0)}</p>
-              <p className="text-xs text-blue-50 font-semibold">Typing Tests</p>
-            </div>
-            <div className="bg-gradient-to-br from-orange-500/30 to-orange-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-orange-400/50 hover:border-orange-300 hover:from-orange-500/40 hover:to-orange-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-orange-100" /> : (countsQuery.data?.shorthand ?? 0)}</p>
-              <p className="text-xs text-orange-50 font-semibold">Shorthand</p>
-            </div>
-            <div className="bg-gradient-to-br from-violet-500/30 to-violet-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-violet-400/50 hover:border-violet-300 hover:from-violet-500/40 hover:to-violet-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-violet-100" /> : (countsQuery.data?.['allahabad-hc'] ?? 0)}</p>
-              <p className="text-xs text-violet-50 font-semibold">High Court Typing</p>
-            </div>
-            <div className="bg-gradient-to-br from-green-500/30 to-green-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-green-400/50 hover:border-green-300 hover:from-green-500/40 hover:to-green-600/40 transition-all">
-              <p className="text-3xl font-bold text-white mb-1">{(typingResultsCount + shorthandResultsCount)}</p>
-              <p className="text-xs text-green-50 font-semibold">Results</p>
-            </div>
-          </div>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)} className="w-full">
-        <TabsList className="student-main-tabs grid w-full grid-cols-6 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
+      <section className="student-overview" aria-label="Practice overview">
+        <div className="student-overview-heading">
+          <span className="student-overview-kicker">YOUR PRACTICE</span>
+          <span className="student-overview-caption">A quick view of your available work</span>
+        </div>
+        <div className="student-dashboard-stats">
+          <div className="student-stat student-stat-typing">
+            <span className="student-stat-value">{countsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading typing tests" /> : (countsQuery.data?.typing ?? 0)}</span>
+            <span className="student-stat-label">Typing tests</span>
+          </div>
+          <div className="student-stat student-stat-shorthand">
+            <span className="student-stat-value">{countsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading shorthand tests" /> : (countsQuery.data?.shorthand ?? 0)}</span>
+            <span className="student-stat-label">Shorthand</span>
+          </div>
+          <div className="student-stat student-stat-court">
+            <span className="student-stat-value">{countsQuery.isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading High Court typing tests" /> : (countsQuery.data?.['allahabad-hc'] ?? 0)}</span>
+            <span className="student-stat-label">High Court Typing</span>
+          </div>
+          <div className="student-stat student-stat-results">
+            <span className="student-stat-value">{typingResultsCount + shorthandResultsCount}</span>
+            <span className="student-stat-label">Results saved</span>
+          </div>
+        </div>
+      </section>
+
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)} className="student-learning-tabs w-full">
+        <div className="student-workspace">
+          <aside className="student-nav-rail" aria-label="Learning navigation">
+            <div className="student-nav-heading">
+              <span className="student-overview-kicker">LEARNING SPACE</span>
+              <span className="student-nav-hint">Choose a practice area</span>
+            </div>
+        <TabsList aria-label="Student learning sections" className="student-main-tabs grid w-full grid-cols-6 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
           <TabsTrigger
             value="typing_tests"
+            data-section="typing_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <Keyboard className="h-4 w-4" /> Typing Tests
           </TabsTrigger>
           <TabsTrigger
             value="shorthand_tests"
+            data-section="shorthand_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <Mic className="h-4 w-4" /> Shorthand Test
           </TabsTrigger>
           <TabsTrigger
             value="allahabad-hc_tests"
+            data-section="allahabad-hc_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-violet-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <Keyboard className="h-4 w-4" /> High Court Typing
           </TabsTrigger>
           <TabsTrigger
             value="high-court_tests"
+            data-section="high-court_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-amber-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <Award className="h-4 w-4" /> High Court
           </TabsTrigger>
           <TabsTrigger
             value="results"
+            data-section="results"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-green-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <BarChart className="h-4 w-4" /> My Results
           </TabsTrigger>
           <TabsTrigger
             value="store"
+            data-section="store"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-purple-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
             <BookOpen className="h-4 w-4" /> PDF Store
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="typing_tests">
+          </aside>
+          <main className="student-workspace-main">
+        <TabsContent value="typing_tests" data-section="typing_tests">
           <div className="mb-6">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
@@ -986,7 +1005,7 @@ export default function StudentDashboard() {
           )}
         </TabsContent>
 
-        <TabsContent value="shorthand_tests">
+        <TabsContent value="shorthand_tests" data-section="shorthand_tests">
           <div className="mb-6">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
@@ -1221,7 +1240,7 @@ export default function StudentDashboard() {
           )}
         </TabsContent>
 
-        <TabsContent value="pitman_tests">
+        <TabsContent value="pitman_tests" data-section="pitman_tests">
           <div className="mb-6">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
@@ -1427,7 +1446,7 @@ export default function StudentDashboard() {
           )}
         </TabsContent>
 
-        <TabsContent value="allahabad-hc_tests">
+        <TabsContent value="allahabad-hc_tests" data-section="allahabad-hc_tests">
           <div className="mb-6">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
@@ -1623,7 +1642,7 @@ export default function StudentDashboard() {
         </TabsContent>
 
         {/* ===== HIGH COURT TAB ===== */}
-        <TabsContent value="high-court_tests">
+        <TabsContent value="high-court_tests" data-section="high-court_tests">
           <HighCourtStudentArea />
           {false && (
             <>
@@ -1898,7 +1917,7 @@ export default function StudentDashboard() {
           )}
         </TabsContent>
 
-        <TabsContent value="results">
+        <TabsContent value="results" data-section="results">
           <div className="mb-6">
             <div className="flex items-center gap-4">
               <div className="p-3 bg-green-100 rounded-lg">
@@ -1987,7 +2006,7 @@ export default function StudentDashboard() {
                   </TabsList>
                 </div>
 
-                <TabsContent value="high-court_results" className="p-6">
+                <TabsContent value="high-court_results" data-section="high-court_results" className="p-6">
                   <HighCourtResultsPanel />
                 </TabsContent>
 
@@ -2208,7 +2227,7 @@ export default function StudentDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="store">
+        <TabsContent value="store" data-section="store">
           <div className="mb-6">
             <div className="flex items-center gap-4">
               <div className="p-3 bg-purple-100 rounded-lg">
@@ -2334,6 +2353,8 @@ export default function StudentDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
+          </main>
+        </div>
       </Tabs>
 
       <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
