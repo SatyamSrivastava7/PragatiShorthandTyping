@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 const fileToBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -627,6 +628,14 @@ export default function AdminDashboard() {
   const [hasMoreHighCourtResults, setHasMoreHighCourtResults] = useState(false);
   const [selectedHighCourtKeys, setSelectedHighCourtKeys] = useState<string[]>([]);
   const [selectedHighCourtResult, setSelectedHighCourtResult] = useState<HighCourtGroupedResult | null>(null);
+
+  const highCourtAdminResultCountQuery = useQuery({
+    queryKey: ["high-court", "admin-result-count"],
+    queryFn: () => highCourtApi.getAllResultCount(),
+    enabled: activeTab === "results" && hasVisitedResults,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
 
   const {
     content,
@@ -3533,18 +3542,50 @@ export default function AdminDashboard() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
               <Card className="border-0 shadow-md bg-gradient-to-br from-indigo-500 to-indigo-600 text-white">
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-indigo-100">Total Results</p>
                       <p className="text-3xl font-bold mt-1">
-                        {(counts.typing || 0) + (counts.shorthand || 0)}
+                        {isResultsLoading || highCourtAdminResultCountQuery.isLoading
+                          ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading total result count" />
+                          : highCourtAdminResultCountQuery.isError ? "—" : (counts.typing || 0) + (counts.shorthand || 0) + (counts["allahabad-hc"] || 0) + (highCourtAdminResultCountQuery.data ?? 0)}
                       </p>
                     </div>
                     <div className="p-3 bg-white/20 rounded-xl">
                       <BarChart className="h-6 w-6" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-0 shadow-md bg-gradient-to-br from-violet-500 to-violet-600 text-white">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-violet-100">High Court Typing</p>
+                      <p className="text-3xl font-bold mt-1">{counts["allahabad-hc"] || 0}</p>
+                    </div>
+                    <div className="p-3 bg-white/20 rounded-xl">
+                      <Keyboard className="h-6 w-6" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500 to-amber-600 text-white">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-amber-100">High Court</p>
+                      <p className="text-3xl font-bold mt-1">
+                        {highCourtAdminResultCountQuery.isLoading
+                          ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading High Court result count" />
+                          : highCourtAdminResultCountQuery.isError ? "—" : highCourtAdminResultCountQuery.data}
+                      </p>
+                    </div>
+                    <div className="p-3 bg-white/20 rounded-xl">
+                      <Award className="h-6 w-6" />
                     </div>
                   </div>
                 </CardContent>
@@ -3648,6 +3689,7 @@ export default function AdminDashboard() {
                           await queryClient.invalidateQueries({
                             queryKey: ["results"],
                           });
+                          await highCourtAdminResultCountQuery.refetch();
                           if (activeResultsTab === "high-court") {
                             await fetchHighCourtResults();
                           }

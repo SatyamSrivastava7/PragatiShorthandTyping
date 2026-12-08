@@ -157,6 +157,7 @@ export interface IStorage {
   upsertHighCourtAttempt(attempt: InsertHighCourtAttempt): Promise<HighCourtAttempt>;
   getHighCourtAttemptsByStudent(studentId: number): Promise<HighCourtAttempt[]>;
   getHighCourtGroupedResultCountByStudent(studentId: number): Promise<number>;
+  getAllHighCourtGroupedResultCount(): Promise<number>;
   getAllHighCourtAttempts(): Promise<HighCourtAttempt[]>;
 }
 
@@ -1029,6 +1030,15 @@ export class DatabaseStorage implements IStorage {
       })
       .from(highCourtAttempts)
       .where(eq(highCourtAttempts.studentId, studentId));
+    return Number(row?.count ?? 0);
+  }
+
+  async getAllHighCourtGroupedResultCount(): Promise<number> {
+    const [row] = await db
+      .select({
+        count: sql<number>`count(distinct (${highCourtAttempts.studentId}, ${highCourtAttempts.testSetId}))`,
+      })
+      .from(highCourtAttempts);
     return Number(row?.count ?? 0);
   }
 
