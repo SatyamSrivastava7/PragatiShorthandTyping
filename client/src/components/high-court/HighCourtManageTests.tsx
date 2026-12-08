@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Award, Edit, Loader2, RefreshCw, Search, Trash2, FolderPen, FolderPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,6 +46,7 @@ export function HighCourtManageTests() {
   const [editDateFor, setEditDateFor] = useState("");
   const [editPapers, setEditPapers] = useState<EditPapers | null>(null);
   const [loadedPaperIds, setLoadedPaperIds] = useState<Partial<Record<HighCourtTestType, number>>>({});
+  const pendingPitmanPdfRef = useRef<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [pdfReading, setPdfReading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -122,6 +123,7 @@ export function HighCourtManageTests() {
     setEditPapers(null);
     setLoadedPaperIds({});
     setPdfReading(false);
+    pendingPitmanPdfRef.current = undefined;
     try {
       const summaries = await highCourtApi.getTestSetPaperSummaries(set.id);
       const paperIds = Object.fromEntries(summaries.map((test) => [test.type, test.id])) as Partial<Record<HighCourtTestType, number>>;
@@ -171,7 +173,8 @@ export function HighCourtManageTests() {
         }
       }
 
-      if (latestPaperIds.has("pitman") && !editPapers.pitman.pdfFile) {
+      const pitmanPdfFile = pendingPitmanPdfRef.current || editPapers.pitman.pdfFile;
+      if (latestPaperIds.has("pitman") && !pitmanPdfFile) {
         throw new Error("Attach a Pitman PDF before saving this exam folder.");
       }
 
@@ -184,7 +187,7 @@ export function HighCourtManageTests() {
         throw new Error(`Enter a title, content, and valid duration for the ${incompletePaper.label} paper.`);
       }
 
-      if (!latestPaperIds.has("pitman") && editPapers.pitman.title.trim() && !editPapers.pitman.pdfFile) {
+      if (!latestPaperIds.has("pitman") && editPapers.pitman.title.trim() && !pitmanPdfFile) {
         throw new Error("Upload a PDF before adding the Pitman paper.");
       }
 
@@ -204,7 +207,7 @@ export function HighCourtManageTests() {
             title: form.title,
             text: form.text,
             duration: Number(form.duration),
-            pdfFile: paper.type === "pitman" ? form.pdfFile : undefined,
+            pdfFile: paper.type === "pitman" ? (pendingPitmanPdfRef.current || form.pdfFile) : undefined,
             youtubeLink: paper.type === "shorthand" ? (form.youtubeLink?.trim() || undefined) : undefined,
           });
           setLoadedPaperIds((current) => ({ ...current, [paper.type]: created.id }));
@@ -215,7 +218,7 @@ export function HighCourtManageTests() {
           title: form.title,
           originalText: form.text,
           duration: Number(form.duration),
-          pdfFile: form.pdfFile,
+          pdfFile: paper.type === "pitman" ? pitmanPdfFile : undefined,
           youtubeLink: paper.type === "shorthand" ? (form.youtubeLink?.trim() || null) : undefined,
         });
       }
@@ -223,6 +226,7 @@ export function HighCourtManageTests() {
       setEditingSet(null);
       setEditPapers(null);
       setLoadedPaperIds({});
+      pendingPitmanPdfRef.current = undefined;
       await fetchSets(0, false);
     } catch (error) {
       toast({
@@ -457,6 +461,7 @@ export function HighCourtManageTests() {
                                   }
                                   pitman
                                   onPdfReadingChange={setPdfReading}
+                                  onPdfLoaded={(pdfFile) => { pendingPitmanPdfRef.current = pdfFile; }}
                                   pdfUrl={editingSet?.tests.find((test) => test.type === "pitman")?.id
                                     ? `/api/high-court/tests/${editingSet?.tests.find((test) => test.type === "pitman")?.id}/pdf`
                                     : undefined}

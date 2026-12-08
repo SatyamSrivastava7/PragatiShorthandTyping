@@ -10,7 +10,7 @@ import { highCourtApi, type HighCourtTestType } from "@/lib/highCourt";
 import { HighCourtFolderSelector } from "./HighCourtFolderSelector";
 import { useToast } from "@/hooks/use-toast";
 
-export type PaperForm = { title: string; text: string; duration: string; pdfFile?: string; youtubeLink?: string };
+export type PaperForm = { title: string; text: string; duration: string; pdfFile?: string; pdfFileName?: string; youtubeLink?: string };
 
 const initialPaper = (label: string): PaperForm => ({ title: label, text: "", duration: "5" });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -23,6 +23,7 @@ export function PaperFields({
   shorthand,
   pdfUrl,
   onPdfReadingChange,
+  onPdfLoaded,
 }: {
   label: string;
   paper: PaperForm;
@@ -31,6 +32,7 @@ export function PaperFields({
   shorthand?: boolean;
   pdfUrl?: string;
   onPdfReadingChange?: (reading: boolean) => void;
+  onPdfLoaded?: (pdfFile: string) => void;
 }) {
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
@@ -49,7 +51,8 @@ export function PaperFields({
         setReading(false);
         return;
       }
-      onChange({ pdfFile: reader.result });
+      onChange({ pdfFile: reader.result, pdfFileName: file.name });
+      onPdfLoaded?.(reader.result);
       setReading(false);
     };
     reader.onerror = () => {
@@ -85,9 +88,11 @@ export function PaperFields({
             {pdfReadError && <p role="alert" className="text-xs text-destructive">{pdfReadError}</p>}
             {paper.pdfFile && (
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <p className="font-medium text-emerald-700">PDF attached and ready to upload.</p>
+                <p className="font-medium text-emerald-700">
+                  {paper.pdfFileName ? `${paper.pdfFileName} is ready to upload.` : "PDF attached and ready to upload."}
+                </p>
                 <a
-                  href={pdfUrl || paper.pdfFile}
+                  href={paper.pdfFileName ? paper.pdfFile : (pdfUrl || paper.pdfFile)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-purple-700 underline underline-offset-2 hover:text-purple-900"
