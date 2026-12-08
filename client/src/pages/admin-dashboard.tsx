@@ -2365,29 +2365,34 @@ export default function AdminDashboard() {
                   Upload New Test
                 </h2>
                 <p className="text-muted-foreground">
-                  Create typing or shorthand test content
+                  Set up a typing, shorthand, or Allahabad HC assessment
                 </p>
               </div>
             </div>
 
             {/* Test Type Selection */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-800">Choose test type</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Select the assessment format you want to create.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               <Card
                 className={cn(
-                  "cursor-pointer transition-all duration-200 border-2",
+                  "h-full cursor-pointer border transition-all duration-200",
                   contentType === "typing"
-                    ? "border-blue-500 bg-blue-50/50 shadow-md"
-                    : "border-transparent hover:border-slate-200 hover:shadow-sm",
+                    ? "border-blue-500 bg-blue-50/70 shadow-sm ring-1 ring-blue-200"
+                    : "border-slate-200 bg-white hover:border-blue-300 hover:shadow-sm",
                 )}
                 onClick={() => setContentType("typing")}
               >
-                <CardContent className="p-5 flex items-center gap-4">
+                <CardContent className="flex min-h-24 items-center gap-4 p-4">
                   <div
                     className={cn(
                       "p-3 rounded-xl",
                       contentType === "typing"
                         ? "bg-blue-500 text-white"
-                        : "bg-slate-100 text-slate-500",
+                        : "bg-slate-100 text-slate-600",
                     )}
                   >
                     <Keyboard className="h-6 w-6" />
@@ -2398,7 +2403,7 @@ export default function AdminDashboard() {
                         "font-semibold",
                         contentType === "typing"
                           ? "text-blue-700"
-                          : "text-gray-700",
+                          : "text-slate-800",
                       )}
                     >
                       Typing Test
@@ -2411,20 +2416,20 @@ export default function AdminDashboard() {
               </Card>
               <Card
                 className={cn(
-                  "cursor-pointer transition-all duration-200 border-2",
+                  "h-full cursor-pointer border transition-all duration-200",
                   contentType === "shorthand"
-                    ? "border-orange-500 bg-orange-50/50 shadow-md"
-                    : "border-transparent hover:border-slate-200 hover:shadow-sm",
+                    ? "border-orange-500 bg-orange-50/70 shadow-sm ring-1 ring-orange-200"
+                    : "border-slate-200 bg-white hover:border-orange-300 hover:shadow-sm",
                 )}
                 onClick={() => setContentType("shorthand")}
               >
-                <CardContent className="p-5 flex items-center gap-4">
+                <CardContent className="flex min-h-24 items-center gap-4 p-4">
                   <div
                     className={cn(
                       "p-3 rounded-xl",
                       contentType === "shorthand"
                         ? "bg-orange-500 text-white"
-                        : "bg-slate-100 text-slate-500",
+                        : "bg-slate-100 text-slate-600",
                     )}
                   >
                     <Mic className="h-6 w-6" />
@@ -2435,7 +2440,7 @@ export default function AdminDashboard() {
                         "font-semibold",
                         contentType === "shorthand"
                           ? "text-orange-700"
-                          : "text-gray-700",
+                          : "text-slate-800",
                       )}
                     >
                       Shorthand Test
@@ -2446,26 +2451,22 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-
-            {/* Allahabad HC Typing Test Section */}
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mt-8 pt-8 border-t">
               <Card
                 className={cn(
-                  "cursor-pointer transition-all duration-200 border-2",
+                  "h-full cursor-pointer border transition-all duration-200",
                   contentType === "allahabad-hc"
-                    ? "border-red-500 bg-red-50/50 shadow-md"
-                    : "border-transparent hover:border-slate-200 hover:shadow-sm",
+                    ? "border-red-500 bg-red-50/70 shadow-sm ring-1 ring-red-200"
+                    : "border-slate-200 bg-white hover:border-red-300 hover:shadow-sm",
                 )}
                 onClick={() => setContentType("allahabad-hc")}
               >
-                <CardContent className="p-5 flex items-center gap-4">
+                <CardContent className="flex min-h-24 items-center gap-4 p-4">
                   <div
                     className={cn(
                       "p-3 rounded-xl",
                       contentType === "allahabad-hc"
                         ? "bg-red-500 text-white"
-                        : "bg-slate-100 text-slate-500",
+                        : "bg-slate-100 text-slate-600",
                     )}
                   >
                     <Keyboard className="h-6 w-6" />
@@ -2476,7 +2477,7 @@ export default function AdminDashboard() {
                         "font-semibold",
                         contentType === "allahabad-hc"
                           ? "text-red-700"
-                          : "text-gray-700",
+                          : "text-slate-800",
                       )}
                     >
                       Allahabad HC Typing Test
@@ -2487,11 +2488,12 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+              </div>
+            </section>
 
             {/* Main Form Card */}
-            <Card className="shadow-lg border-0">
-              <CardHeader className="bg-gradient-to-r from-slate-50 to-green-50/50 border-b">
+            <Card className="overflow-hidden border border-slate-200 shadow-sm">
+              <CardHeader className="border-b bg-slate-50 px-5 py-4">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <div
                     className={cn(
@@ -2525,9 +2527,9 @@ export default function AdminDashboard() {
                           : "Allahabad HC Typing Test Details"}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-5 sm:p-6">
                 <form onSubmit={handleUpload} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Test Title</Label>
                       <Input
