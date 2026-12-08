@@ -248,6 +248,10 @@ export const highCourtApi = {
       limit: Number(page?.limit || items.length),
     } satisfies HighCourtPage<HighCourtGroupedResult>;
   },
+  getMyResultCount: async () => {
+    const response = await request<{ count: number }>("/api/high-court/results/me/count", { cache: "no-store" });
+    return response.count;
+  },
   getAllResults: async (options: { limit?: number; offset?: number } = {}) => {
     const query = new URLSearchParams();
     if (options.limit !== undefined) query.set("limit", String(options.limit));

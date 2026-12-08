@@ -226,20 +226,17 @@
   background: var(--pragati-paper) !important;
 }
 
-.pragati-assessment .typing-test-header,
 .pragati-assessment .high-court-assessment-header {
   background: var(--pragati-forest-deep) !important;
   border-color: rgba(255, 255, 255, .15) !important;
   color: #fffdf7 !important;
 }
 
-.pragati-assessment .typing-test-header h2,
 .pragati-assessment .high-court-assessment-name {
   font-family: "Fraunces", Georgia, serif;
   color: #fffaf0 !important;
 }
 
-.pragati-assessment .typing-test-header .text-primary,
 .pragati-assessment .high-court-timer-value {
   color: #f1c777 !important;
 }

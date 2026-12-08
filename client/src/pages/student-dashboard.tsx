@@ -333,6 +333,13 @@ export default function StudentDashboard() {
     gcTime: 1000 * 60 * 10, // 10 minutes - keep in memory
   });
 
+  const highCourtResultsCountQuery = useQuery({
+    queryKey: ["high-court", "my-result-count", currentUser?.id],
+    queryFn: () => highCourtApi.getMyResultCount(),
+    enabled: activeTab === "results" && !!currentUser?.id,
+    staleTime: 0,
+  });
+
   const typingResultsQuery = useInfiniteQuery({
     queryKey: ['results', 'paged', 'typing', currentUser?.id],
     queryFn: async ({ pageParam = 0 }) => {
@@ -593,10 +600,9 @@ export default function StudentDashboard() {
 
   const typingResultsCount = (resultsCountsQuery.data?.typing) ?? 0;
   const shorthandResultsCount = resultsCountsQuery.data?.shorthand ?? 0;
-  const highCourtTypingResultsCount = (resultsCountsQuery.data as any)?.['high-court-typing'] ?? 0;
-  const highCourtShorthandResultsCount = (resultsCountsQuery.data as any)?.['high-court-shorthand'] ?? 0;
-  const highCourtPitmanResultsCount = (resultsCountsQuery.data as any)?.['high-court-pitman'] ?? 0;
-  const highCourtResultsCount = highCourtTypingResultsCount + highCourtShorthandResultsCount + highCourtPitmanResultsCount;
+  const highCourtTypingResultsCount = resultsCountsQuery.data?.['allahabad-hc'] ?? 0;
+  const highCourtResultsCount = highCourtResultsCountQuery.data ?? 0;
+  const totalResultsCount = typingResultsCount + shorthandResultsCount + highCourtTypingResultsCount + highCourtResultsCount;
 
   // Fetch lightweight counts for UI (avoid fetching full lists just for counts)
   const countsQuery = useQuery({
@@ -1940,13 +1946,15 @@ export default function StudentDashboard() {
               </div>
               <div>
                 <h3 className="font-bold text-xl text-gray-900">My Results</h3>
-                <p className="text-sm text-gray-600">{(typingResultsCount + shorthandResultsCount)} total results</p>
+                <p className="text-sm text-gray-600">
+                  {highCourtResultsCountQuery.isLoading ? "Loading result totals…" : highCourtResultsCountQuery.isError ? "Some result totals are unavailable" : `${totalResultsCount} total results`}
+                </p>
               </div>
             </div>
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
             <Card className="border-0 shadow-md bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:shadow-lg transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
@@ -1973,12 +1981,27 @@ export default function StudentDashboard() {
                 </div>
               </CardContent>
             </Card>
+            <Card className="border-0 shadow-md bg-gradient-to-br from-violet-500 to-violet-600 text-white hover:shadow-lg transition-shadow">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-violet-100 font-medium">High Court Typing</p>
+                    <p className="text-3xl font-bold mt-1">{highCourtTypingResultsCount}</p>
+                  </div>
+                  <div className="p-3 bg-white/20 rounded-xl">
+                    <Keyboard className="h-6 w-6" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
             <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500 to-amber-600 text-white hover:shadow-lg transition-shadow">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-amber-100 font-medium">High Court</p>
-                    <p className="text-3xl font-bold mt-1">{highCourtResultsCount}</p>
+                    <p className="text-3xl font-bold mt-1">
+                      {highCourtResultsCountQuery.isLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading High Court result count" /> : highCourtResultsCountQuery.isError ? "—" : highCourtResultsCount}
+                    </p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">
                     <Award className="h-6 w-6" />
@@ -1991,7 +2014,9 @@ export default function StudentDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-green-100 font-medium">Total Results</p>
-                    <p className="text-3xl font-bold mt-1">{(typingResultsCount + shorthandResultsCount + highCourtResultsCount)}</p>
+                    <p className="text-3xl font-bold mt-1">
+                      {highCourtResultsCountQuery.isLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading total result count" /> : highCourtResultsCountQuery.isError ? "—" : totalResultsCount}
+                    </p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">
                     <BarChart className="h-6 w-6" />
