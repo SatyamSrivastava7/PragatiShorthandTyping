@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { highCourtApi, type HighCourtTestType } from "@/lib/highCourt";
 import { HighCourtFolderSelector } from "./HighCourtFolderSelector";
+import { HighCourtPdfViewer } from "./HighCourtPdfViewer";
 import { useToast } from "@/hooks/use-toast";
 
 export type PaperForm = { title: string; text: string; duration: string; pdfFile?: string; pdfFileName?: string; youtubeLink?: string };
@@ -39,6 +41,7 @@ export function PaperFields({
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
   const [selectedPdfName, setSelectedPdfName] = useState<string | null>(null);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const handledFileRef = useRef<File | null>(null);
   const pdfReaderRef = useRef<FileReader | null>(null);
   const setReading = (reading: boolean) => {
@@ -131,9 +134,15 @@ export function PaperFields({
                       : `Selected: ${selectedPdfName || paper.pdfFileName} — ready to upload`}
                 </p>
                 {!pdfReading && !pdfReadError && paper.pdfFileName && paper.pdfFile && (
-                  <a href={paper.pdfFile} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-purple-700 underline underline-offset-2">
-                    <FileText className="h-3.5 w-3.5" /> View selected PDF
-                  </a>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="mt-1 h-auto p-0 text-purple-700"
+                    onClick={() => setPdfPreviewOpen(true)}
+                  >
+                    <FileText className="mr-1 h-3.5 w-3.5" /> Preview selected PDF
+                  </Button>
                 )}
               </div>
             )}
@@ -182,6 +191,17 @@ export function PaperFields({
           showWordCount
         />
       </CardContent>
+      <Dialog open={pdfPreviewOpen} onOpenChange={setPdfPreviewOpen}>
+        <DialogContent className="flex h-[85vh] max-h-[85vh] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-3 p-4 sm:p-6">
+          <DialogHeader className="shrink-0">
+            <DialogTitle>PDF Preview — {selectedPdfName || paper.pdfFileName}</DialogTitle>
+            <DialogDescription>Preview the selected Pitman PDF before saving.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-slate-200">
+            {paper.pdfFile && <HighCourtPdfViewer source={paper.pdfFile} zoom={100} />}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

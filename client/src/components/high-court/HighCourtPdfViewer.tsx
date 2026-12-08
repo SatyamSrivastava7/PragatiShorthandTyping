@@ -48,15 +48,24 @@ export function HighCourtPdfViewer({ source, zoom }: HighCourtPdfViewerProps) {
 
     const loadDocument = async () => {
       try {
-        const response = await fetch(source, { credentials: "include" });
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error("No PDF has been uploaded for this paper.");
+        let bytes: Uint8Array;
+        if (source.startsWith("data:application/pdf;base64,")) {
+          const base64 = source.slice(source.indexOf(",") + 1);
+          const binary = atob(base64);
+          bytes = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) {
+            bytes[index] = binary.charCodeAt(index);
           }
-          throw new Error(`PDF request failed (${response.status})`);
+        } else {
+          const response = await fetch(source, { credentials: "include" });
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error("No PDF has been uploaded for this paper.");
+            }
+            throw new Error(`PDF request failed (${response.status})`);
+          }
+          bytes = new Uint8Array(await response.arrayBuffer());
         }
-
-        const bytes = new Uint8Array(await response.arrayBuffer());
         if (!bytes.length) {
           throw new Error("The PDF response was empty.");
         }
