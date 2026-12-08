@@ -12,6 +12,7 @@ import { stripHtmlEntities, stripHtmlPreserveParagraphs, PARA_TOKEN } from "@/li
 import { scrollActiveMarkerIntoView } from "@/lib/typingAutoScroll";
 import { useToast } from "@/hooks/use-toast";
 import { useAssessmentTimer } from "@/hooks/useAssessmentTimer";
+import "@/components/student-portal/student-portal.css";
 
 const labels: Record<HighCourtTestType, string> = {
   typing: "Typing Test",
@@ -316,7 +317,7 @@ export function HighCourtTestWorkspace({ expectedType }: { expectedType: HighCou
   return (
     <div
       ref={workspaceRef}
-      className={`high-court-workspace ${expectedType === "typing" ? "typing-test-shell" : ""} ${isFullScreen ? `fixed inset-0 z-[60] h-screen overflow-hidden bg-slate-100 ${expectedType === "typing" ? "p-2 sm:p-4" : "p-3 md:p-4"}` : `h-full overflow-hidden bg-slate-100 ${expectedType === "typing" ? "p-2 sm:p-4" : "p-3 md:p-4"}`}`}
+      className={`pragati-assessment high-court-workspace ${expectedType === "typing" ? "typing-test-shell" : ""} ${isFullScreen ? `fixed inset-0 z-[60] h-screen overflow-hidden bg-slate-100 ${expectedType === "typing" ? "p-2 sm:p-4" : "p-3 md:p-4"}` : `h-full overflow-hidden bg-slate-100 ${expectedType === "typing" ? "p-2 sm:p-4" : "p-3 md:p-4"}`}`}
       style={isFullScreen ? { height: "100dvh" } : undefined}
     >
       <div className={`high-court-main mx-auto flex h-full min-h-0 max-w-7xl flex-col ${expectedType === "typing" ? "typing-test-main gap-2 sm:gap-3" : "gap-3"}`}>

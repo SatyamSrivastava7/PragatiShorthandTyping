@@ -19,6 +19,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { useAssessmentTimer } from "@/hooks/useAssessmentTimer";
+import "@/components/student-portal/student-portal.css";
 
 export default function PitmanTestPage() {
   const [, params] = useRoute("/test/:id");
@@ -328,7 +329,7 @@ export default function PitmanTestPage() {
 
   return (
     <div
-      className={cn("flex flex-col space-y-4", isFullScreen ? "fixed inset-0 z-[60] p-6" : "p-4")}
+      className={cn("pragati-assessment flex flex-col space-y-4", isFullScreen ? "fixed inset-0 z-[60] p-6" : "p-4")}
       style={{
         height: isFullScreen ? '100vh' : 'calc(100vh - 64px)',
         maxHeight: isFullScreen ? '100vh' : 'calc(100vh - 64px)',

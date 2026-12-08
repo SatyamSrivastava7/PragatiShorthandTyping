@@ -1,0 +1,295 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap");
+
+:root {
+  --pragati-ink: #243b36;
+  --pragati-forest: #254c43;
+  --pragati-forest-deep: #173a33;
+  --pragati-saffron: #c88a32;
+  --pragati-paper: #f5f2e9;
+  --pragati-card: #fffdf7;
+  --pragati-line: #e6dfd0;
+  --pragati-muted: #73817a;
+}
+
+.student-portal,
+.pragati-auth,
+.pragati-assessment {
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  color: var(--pragati-ink);
+}
+
+.student-portal {
+  max-width: 1440px;
+  padding: clamp(1rem, 3vw, 2.75rem);
+  margin-inline: auto;
+  background: var(--pragati-paper);
+  min-height: 100%;
+}
+
+.student-portal h1,
+.student-portal h2,
+.student-portal h3,
+.student-portal h4,
+.pragati-auth h1,
+.pragati-auth h2 {
+  font-family: "Fraunces", Georgia, serif;
+  letter-spacing: -0.035em;
+}
+
+.student-portal > .relative.overflow-hidden.rounded-2xl {
+  background: var(--pragati-forest-deep) !important;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 1.5rem !important;
+  box-shadow: 0 24px 50px rgba(32, 61, 52, .15) !important;
+}
+
+.student-portal > .relative.overflow-hidden.rounded-2xl::after {
+  content: "";
+  position: absolute;
+  width: 30rem;
+  height: 30rem;
+  border: 1px solid rgba(222, 185, 120, .22);
+  border-radius: 50%;
+  top: -19rem;
+  right: -3rem;
+  box-shadow: 0 0 0 2rem rgba(222, 185, 120, .035), 0 0 0 5rem rgba(222, 185, 120, .025);
+  pointer-events: none;
+}
+
+.student-portal > .relative.overflow-hidden.rounded-2xl h1 {
+  font-size: clamp(2rem, 4vw, 3.35rem);
+  line-height: 1.04;
+  color: #fffaf0 !important;
+}
+
+.student-portal .grid.grid-cols-2.md\\:grid-cols-3.lg\\:grid-cols-4 > div {
+  background: rgba(255, 253, 247, .085) !important;
+  border: 1px solid rgba(245, 227, 190, .24) !important;
+  border-radius: .95rem !important;
+  backdrop-filter: blur(8px);
+}
+
+.student-portal [role="tablist"] {
+  background: #ece7db !important;
+  border: 1px solid #ded7c8 !important;
+  box-shadow: 0 7px 20px rgba(42, 57, 48, .055) !important;
+}
+
+.student-portal .student-main-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: .45rem !important;
+  border-radius: 1rem !important;
+  gap: .35rem !important;
+}
+
+.student-portal .student-main-tabs [role="tab"] {
+  flex: 1 1 auto;
+  min-width: max-content;
+  border-radius: .72rem !important;
+  padding: .72rem .9rem !important;
+  color: #58675f;
+  font-size: .82rem;
+  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.student-portal .student-main-tabs [role="tab"]:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 253, 247, .8);
+}
+
+.student-portal .student-main-tabs [role="tab"][data-state="active"] {
+  background: var(--pragati-forest) !important;
+  color: #fffdf7 !important;
+  box-shadow: 0 4px 10px rgba(23, 58, 51, .18) !important;
+}
+
+.student-portal [role="tabpanel"] h3 {
+  color: var(--pragati-ink) !important;
+}
+
+.student-portal [role="tabpanel"] .rounded-lg.border,
+.student-portal [role="tabpanel"] .rounded-xl.border {
+  border-color: var(--pragati-line);
+}
+
+.student-portal [role="tabpanel"] .cursor-pointer.border {
+  border-color: var(--pragati-line);
+  border-radius: 1rem;
+  background: var(--pragati-card);
+  box-shadow: 0 4px 13px rgba(48, 57, 46, .035);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.student-portal [role="tabpanel"] .cursor-pointer.border:hover {
+  transform: translateY(-3px);
+  border-color: #c7a46c;
+  box-shadow: 0 14px 26px rgba(48, 57, 46, .09);
+}
+
+.student-portal [role="tabpanel"] [data-testid^="input-search"] {
+  background: var(--pragati-card);
+  border-color: var(--pragati-line);
+  border-radius: .75rem;
+  box-shadow: none;
+}
+
+.student-portal [role="tabpanel"] .shadow-md,
+.student-portal [role="tabpanel"] .shadow-lg {
+  box-shadow: 0 8px 22px rgba(42, 57, 48, .07) !important;
+}
+
+.student-portal [role="tabpanel"] .bg-slate-50 {
+  background-color: #f6f3eb !important;
+}
+
+.student-portal [role="tabpanel"] .bg-gradient-to-r {
+  background-image: linear-gradient(110deg, var(--pragati-forest), #39695a) !important;
+}
+
+.student-portal [role="tabpanel"] button:not([role="tab"]) {
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.student-portal [role="tabpanel"] button:not([role="tab"]):hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.student-portal .high-court-student-area {
+  --primary: #254c43;
+  --primary-foreground: #fffdf7;
+  --border: #e6dfd0;
+}
+
+.student-portal .high-court-student-area .bg-amber-600,
+.student-portal .high-court-student-area .hover\\:bg-amber-700:hover {
+  background-color: var(--pragati-forest) !important;
+}
+
+.pragati-auth {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 88% 12%, rgba(200, 138, 50, .15), transparent 32%),
+    linear-gradient(145deg, #f4f0e5 0%, #f8f6ef 52%, #e6eee8 100%) !important;
+}
+
+.pragati-auth > .relative.z-10 {
+  border: 1px solid rgba(230, 223, 208, .9) !important;
+  border-top: 4px solid var(--pragati-saffron) !important;
+  border-radius: 1.4rem !important;
+  background: var(--pragati-card) !important;
+  box-shadow: 0 28px 70px rgba(40, 63, 52, .14) !important;
+  max-width: 31rem !important;
+}
+
+.pragati-auth > .relative.z-10 h2 {
+  color: var(--pragati-forest-deep) !important;
+  font-size: 1.8rem;
+}
+
+.pragati-auth [role="tablist"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: .9rem !important;
+  background: #f0ede4 !important;
+  box-shadow: none !important;
+}
+
+.pragati-auth [role="tab"] {
+  border-radius: .6rem !important;
+  color: #66736c;
+}
+
+.pragati-auth [role="tab"][data-state="active"] {
+  background: var(--pragati-forest) !important;
+  color: #fffdf7 !important;
+  box-shadow: none !important;
+}
+
+.pragati-auth input,
+.pragati-auth select {
+  border-color: #ded8ca;
+  background: #fffefa;
+  border-radius: .65rem;
+  min-height: 2.8rem;
+}
+
+.pragati-auth button[type="submit"],
+.pragati-auth [data-testid="button-renew-access"] {
+  background: var(--pragati-forest) !important;
+  color: #fffdf7 !important;
+  border-radius: .7rem;
+  box-shadow: 0 7px 16px rgba(37, 76, 67, .17);
+}
+
+.pragati-assessment {
+  background: var(--pragati-paper) !important;
+}
+
+.pragati-assessment .typing-test-header,
+.pragati-assessment .high-court-assessment-header {
+  background: var(--pragati-forest-deep) !important;
+  border-color: rgba(255, 255, 255, .15) !important;
+  color: #fffdf7 !important;
+}
+
+.pragati-assessment .typing-test-header h2,
+.pragati-assessment .high-court-assessment-name {
+  font-family: "Fraunces", Georgia, serif;
+  color: #fffaf0 !important;
+}
+
+.pragati-assessment .typing-test-header .text-primary,
+.pragati-assessment .high-court-timer-value {
+  color: #f1c777 !important;
+}
+
+.pragati-assessment .typing-test-main > .border,
+.pragati-assessment .high-court-panel {
+  border-color: var(--pragati-line) !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 8px 24px rgba(42, 57, 48, .07) !important;
+}
+
+.student-portal .animate-spin,
+.pragati-auth .animate-spin {
+  color: var(--pragati-saffron);
+}
+
+@media (max-width: 767px) {
+  .student-portal {
+    padding: 1rem;
+  }
+  .student-portal > .relative.overflow-hidden.rounded-2xl {
+    padding: 1.25rem !important;
+  }
+  .student-portal > .relative.overflow-hidden.rounded-2xl > .relative > .flex.items-start.justify-between {
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .student-portal > .relative.overflow-hidden.rounded-2xl h1 {
+    font-size: 2rem;
+  }
+  .student-portal .student-main-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .student-portal .student-main-tabs [role="tab"] {
+    min-width: 0;
+    font-size: .75rem;
+    padding: .65rem .45rem !important;
+  }
+  .pragati-auth > .relative.z-10 {
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-portal *,
+  .pragati-auth *,
+  .pragati-assessment * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

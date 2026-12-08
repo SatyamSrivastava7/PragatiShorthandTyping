@@ -27,6 +27,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { Label } from "@/components/ui/label";
 import { scrollActiveMarkerIntoView } from "@/lib/typingAutoScroll";
 import { useAssessmentTimer } from "@/hooks/useAssessmentTimer";
+import "@/components/student-portal/student-portal.css";
 
 export default function TypingTestPage() {
   const [, params] = useRoute("/test/:id");
@@ -570,7 +571,7 @@ export default function TypingTestPage() {
     <div
       ref={testShellRef}
       className={cn(
-        "typing-test-shell regular-typing-page-shell flex flex-col space-y-2 sm:space-y-4",
+        "pragati-assessment typing-test-shell regular-typing-page-shell flex flex-col space-y-2 sm:space-y-4",
         isFullScreen ? "test-fullscreen-shell fixed inset-0 z-[60] p-2 sm:p-6" : "p-2 sm:p-4",
       )}
       style={{
@@ -593,7 +594,7 @@ export default function TypingTestPage() {
           <div className="min-w-0">
             <h2 className="text-base sm:text-xl font-bold truncate max-w-[180px] sm:max-w-[200px] md:max-w-md">{testContent.title}</h2>
             <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground">
-               <span className="capitalize">{testContent.type} Test</span>
+               <span>{testContent.type === "allahabad-hc" ? "High Court Typing" : `${testContent.type.charAt(0).toUpperCase()}${testContent.type.slice(1)} Test`}</span>
                <span>•</span>
                <span className="capitalize">{testContent.language}</span>
                <span>•</span>

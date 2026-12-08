@@ -67,6 +67,7 @@ import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
 import { queryClient } from "@/lib/queryClient";
 import { HighCourtResultsPanel, HighCourtStudentArea } from "@/components/high-court/HighCourtStudentPanels";
+import "@/components/student-portal/student-portal.css";
 
 export default function StudentDashboard() {
   const { user: currentUser } = useAuth();
@@ -606,7 +607,7 @@ export default function StudentDashboard() {
   });
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto">
+    <div className="student-portal space-y-6">
       {/* Enhanced Header */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-700 to-purple-800 p-8 text-white shadow-2xl">
         <div className="absolute inset-0 bg-grid-white/5 [mask-image:linear-gradient(0deg,transparent,black)]" />
@@ -744,7 +745,7 @@ export default function StudentDashboard() {
             </div>
             <div className="bg-gradient-to-br from-violet-500/30 to-violet-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-violet-400/50 hover:border-violet-300 hover:from-violet-500/40 hover:to-violet-600/40 transition-all">
               <p className="text-3xl font-bold text-white mb-1">{countsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-violet-100" /> : (countsQuery.data?.['allahabad-hc'] ?? 0)}</p>
-              <p className="text-xs text-violet-50 font-semibold">Allahabad HC</p>
+              <p className="text-xs text-violet-50 font-semibold">High Court Typing</p>
             </div>
             <div className="bg-gradient-to-br from-green-500/30 to-green-600/30 backdrop-blur-md rounded-xl px-4 py-3 text-center border border-green-400/50 hover:border-green-300 hover:from-green-500/40 hover:to-green-600/40 transition-all">
               <p className="text-3xl font-bold text-white mb-1">{(typingResultsCount + shorthandResultsCount)}</p>
@@ -755,7 +756,7 @@ export default function StudentDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)} className="w-full">
-        <TabsList className="grid w-full grid-cols-6 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
+        <TabsList className="student-main-tabs grid w-full grid-cols-6 mb-8 bg-gradient-to-r from-slate-100 to-slate-50 shadow-md border border-slate-200 p-2 rounded-xl h-auto gap-2">
           <TabsTrigger
             value="typing_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
@@ -1434,7 +1435,7 @@ export default function StudentDashboard() {
                   <Keyboard className="h-6 w-6 text-violet-700" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-xl text-gray-900">Allahabad HC Tests</h3>
+                  <h3 className="font-bold text-xl text-gray-900">High Court Typing</h3>
                   <p className="text-sm text-gray-600">{countsQuery?.isLoading ? 'Loading...' : `${countsQuery?.data?.['allahabad-hc'] ?? 0} tests available`}</p>
                 </div>
               </div>
@@ -1542,7 +1543,7 @@ export default function StudentDashboard() {
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <h4 className="text-sm font-semibold capitalize">
-                      {selectedAllahabadHCLanguage} {selectedAllahabadHCFolderId !== null ? `- ${((allahabadHCFoldersQuery.data?.pages || []) as any[]).reduce((acc: any[], page: any[]) => [...acc, ...page], []).find((f: any) => f.id === selectedAllahabadHCFolderId)?.name || 'Folder'}` : '- All Tests'} Allahabad HC Tests
+                      {selectedAllahabadHCLanguage} {selectedAllahabadHCFolderId !== null ? `- ${((allahabadHCFoldersQuery.data?.pages || []) as any[]).reduce((acc: any[], page: any[]) => [...acc, ...page], []).find((f: any) => f.id === selectedAllahabadHCFolderId)?.name || 'Folder'}` : '- All Tests'} High Court Typing
                     </h4>
                   </div>
                   <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -1978,7 +1979,7 @@ export default function StudentDashboard() {
                       <Mic className="h-4 w-4 mr-2" /> Shorthand Results
                     </TabsTrigger>
                     <TabsTrigger value="allahabad-hc_results" className="data-[state=active]:bg-violet-100 data-[state=active]:text-violet-700">
-                      <Keyboard className="h-4 w-4 mr-2" /> Allahabad HC Results
+                      <Keyboard className="h-4 w-4 mr-2" /> High Court Typing Results
                     </TabsTrigger>
                     <TabsTrigger value="high-court_results" className="data-[state=active]:bg-amber-100 data-[state=active]:text-amber-800">
                       <Award className="h-4 w-4 mr-2" /> High Court
