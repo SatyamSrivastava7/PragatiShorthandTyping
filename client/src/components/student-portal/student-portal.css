@@ -311,8 +311,9 @@
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl h1 {
-  color: #fbf8f1 !important;
+  color: #ffffff !important;
   font-weight: 600;
+  text-shadow: 0 1px 10px rgba(8, 25, 52, .24);
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .text-blue-100,
@@ -709,7 +710,7 @@
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .text-blue-100,
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .text-blue-50 {
-  color: #e0e9f5 !important;
+  color: #f0f5ff !important;
 }
 
 .student-portal > .student-dashboard-hero.relative.overflow-hidden.rounded-2xl .student-dashboard-stats > div {

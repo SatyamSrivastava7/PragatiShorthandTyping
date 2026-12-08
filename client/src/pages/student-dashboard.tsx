@@ -701,7 +701,7 @@ export default function StudentDashboard() {
                   </Dialog>
                 </div>
                 <p className="text-blue-100 text-sm flex items-center gap-2">
-                  <span className="px-3 py-1 bg-white/25 backdrop-blur-sm rounded-full text-xs font-semibold">ID: {currentUser?.studentId}</span>
+                  <span className="px-3 py-1 bg-white/25 border border-white/40 backdrop-blur-sm rounded-full text-xs font-semibold">ID: {currentUser?.studentId}</span>
                   Student Dashboard
                 </p>
               </div>
