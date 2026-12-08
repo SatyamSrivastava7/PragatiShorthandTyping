@@ -1,4 +1,4 @@
-import { cn, getTypingAlignment, calculateAlignedMistakes, getCommaPeriodSwapDisplay, PARA_TOKEN, stripHtmlEntities, stripHtml, type AlignmentEntry } from "@/lib/utils";
+import { cn, getTypingAlignment, calculateAlignedMistakes, getCommaPeriodSwapDisplay, getResultComparisonText, PARA_TOKEN, stripHtmlEntities, type AlignmentEntry } from "@/lib/utils";
 import type { CSSProperties } from "react";
 
 interface ResultTextAnalysisProps {
@@ -181,22 +181,10 @@ export function ResultTextAnalysis({
   }
 
   // ── Clean text for alignment ────────────────────────────────────────────────
-  const cleanPara = /\[\[PARA?\]?\]?|\[\[PAR\]?/g;
-
-  // Typing results must compare the same plain-text snapshots used when the
-  // score was calculated. The display versions can contain [[PARA]] markers
-  // and rich-text HTML, which can shift DP alignment around repeated words.
-  const alignOriginal = isAllahabadHC
-    ? (originalTextClean ?? stripHtml(originalText)).replace(cleanPara, "").replace(/\s+/g, " ").trim()
-    : contentType === "typing"
-      ? (originalTextClean?.trim() ? originalTextClean : stripHtml(originalText))
-      : stripHtml(originalText);
-
-  const alignTyped = isAllahabadHC
-    ? (typedTextClean ?? stripHtml(typedText)).replace(cleanPara, "").replace(/\s+/g, " ").trim()
-    : contentType === "typing"
-      ? (typedTextClean?.trim() ? typedTextClean : stripHtml(typedText))
-      : stripHtml(typedText);
+  // Use the same normalized text snapshots for every shared comparison type.
+  // Keep the rich-text versions above for rendering styles, not alignment.
+  const alignOriginal = getResultComparisonText(originalTextClean, originalText);
+  const alignTyped = getResultComparisonText(typedTextClean, typedText);
 
   // ── Alignment ──────────────────────────────────────────────────────────────
   let alignment: AlignmentEntry[];

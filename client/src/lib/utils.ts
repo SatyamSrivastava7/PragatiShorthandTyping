@@ -84,6 +84,14 @@ export function removeParaTokens(text: string): string {
   return text.replace(new RegExp(PARA_TOKEN, 'g'), ' ').replace(/\s+/g, ' ').trim();
 }
 
+export function getResultComparisonText(cleanText?: string | null, formattedText?: string | null): string {
+  const source = cleanText?.trim() ? cleanText : stripHtml(formattedText || '');
+  return source
+    .replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // Special characters that can split words (user types them as spaces)
 const SPLIT_CHAR_PATTERN = /[-–—\/\\:;|+&_~]/;
 
@@ -1119,6 +1127,8 @@ export const generateResultPDF = async (result: Result) => {
     result.contentType.charAt(0).toUpperCase() + result.contentType.slice(1);
   const dateStr = format(new Date(result.submittedAt), "yyyy-MM-dd");
   const fileName = `${studentName}_${resultType}_${dateStr}`;
+  const alignmentOriginalText = getResultComparisonText(result.originalTextClean, result.originalText);
+  const alignmentTypedText = getResultComparisonText(result.typedTextClean, result.typedText);
 
   // Use a completely different approach: browser native print
   // Create a hidden iframe
@@ -1144,21 +1154,14 @@ export const generateResultPDF = async (result: Result) => {
   let shorthandRecalcMistakes = 0;
   let shorthandRecalcTrailing = 0;
   const shorthandMetrics = result.contentType === "shorthand"
-    ? calculateShorthandResultMetrics(result.originalText || "", result.typedText || "", result.time)
+    ? calculateShorthandResultMetrics(alignmentOriginalText, alignmentTypedText, result.time)
     : null;
 
   if (result.contentType === "typing") {
-    const alignmentOriginalText = stripHtml(result.originalText || '');
-    const alignmentTypedText = stripHtml(result.typedText || '');
     displayAlignment = getTypingAlignment(alignmentOriginalText, alignmentTypedText);
     trailingWords = displayAlignment.filter(item => item.status === "trailing").map(item => item.original);
   } else if (result.contentType === "allahabad-hc") {
-    // Use clean versions (no HTML, no PARA tokens) — same logic as ResultTextAnalysis component
-    const cleanPara = /\[\[PARA?\]?\]?|\[\[PAR\]?/g;
-    const alignmentOriginalText = (result.originalTextClean || stripHtml(result.originalText || ''))
-      .replace(cleanPara, '').replace(/\s+/g, ' ').trim();
-    const alignmentTypedText = (result.typedTextClean || stripHtml(result.typedText || ''))
-      .replace(cleanPara, '').replace(/\s+/g, ' ').trim();
+    // Use the same normalized snapshots as the shared result comparison view.
     displayAlignment = getTypingAlignment(alignmentOriginalText, alignmentTypedText);
     trailingWords = displayAlignment.filter(item => item.status === "trailing").map(item => item.original);
   } else if (shorthandMetrics) {
@@ -1174,8 +1177,6 @@ export const generateResultPDF = async (result: Result) => {
     });
     trailingWords = trailingItems.map((item) => item.original).filter((w) => w);
   } else {
-    const alignmentOriginalText = stripHtml(result.originalText || '');
-    const alignmentTypedText = stripHtml(result.typedText || '');
     const { mistakes: recalcMistakes, attemptedAlignment, alignment, trailingWords: recalcTrailing } = calculateAlignedMistakes(alignmentOriginalText, alignmentTypedText);
     displayAlignment = attemptedAlignment;
     shorthandRecalcMistakes = recalcMistakes;

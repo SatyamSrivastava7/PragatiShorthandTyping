@@ -6,7 +6,7 @@ description: How word alignment/mistake-counting is shared across test types and
 Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via the same underlying word-alignment pipeline in `client/src/lib/utils.ts`:
 - `calculateTypingMetrics` (used by typing, allahabad-hc) and `calculateShorthandMetrics` (used by shorthand, pitman) both funnel through `getTypingAlignment` / `alignWordsDP` / `alignWordsWindowed`, which all call `normalizeForComparison`.
 - Result review (`ResultTextAnalysis.tsx`) and PDF generation (`generateResultPDF`) reuse these same exported functions rather than duplicating comparison logic.
-- For typing result review, prefer the stored clean original/typed snapshots when present; the display text can contain rich-text markup and paragraph tokens that were removed when the score was calculated.
+- For shared legacy result views and PDFs, prefer stored clean original/typed snapshots when present; display text can contain rich-text markup and paragraph tokens absent from scoring inputs.
 - The server (`server/routes.ts`) does not recompute alignment itself — it trusts mistake counts computed client-side at submission time.
 - Shorthand submission, result review, PDF generation, and `server/scripts/regenerate-results.ts` use `calculateShorthandResultMetrics`; the latest-results script therefore picks up current shorthand rules automatically.
 - High Court uses its dedicated server scorer and must be updated/tested separately from the legacy helper.
@@ -17,8 +17,8 @@ Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via
 
 **How to apply:** Preserve NFC normalization when changing the shared aligner.
 
-**Rule:** Typing result review aligns the stored clean text snapshots when available and uses formatted text only for rendering.
+**Rule:** Shared legacy result views and PDFs align the stored clean text snapshots when available and use formatted text only for rendering.
 
 **Why:** Display HTML and `[[PARA]]` markers can make highlights diverge from the stored score, especially around repeated words.
 
-**How to apply:** Keep the typing result viewer on the clean snapshots. A full stop typed instead of a comma counts 0.5; a comma typed instead of a full stop counts 1; standalone full-stop changes count 1; comma-only scoring stays as before. Update and test the shared metrics, result displays, separate High Court scorer, and `server/scripts/regenerate-results.ts` when changing punctuation rules.
+**How to apply:** Keep shared legacy comparison displays on clean snapshots and preserve the separate High Court server alignment path. A full stop typed instead of a comma counts 0.5; a comma typed instead of a full stop counts 1; standalone full-stop changes count 1; comma-only scoring stays as before. Update and test the shared metrics, result displays, separate High Court scorer, and `server/scripts/regenerate-results.ts` when changing punctuation rules.
