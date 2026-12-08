@@ -12,10 +12,12 @@ export function HighCourtFolderSelector({
   selectedFolderId,
   onFolderSelect,
   label = "High Court Folder",
+  required = false,
 }: {
   selectedFolderId: number | null;
   onFolderSelect: (folderId: number) => void | Promise<void>;
   label?: string;
+  required?: boolean;
 }) {
   const { toast } = useToast();
   const [folders, setFolders] = useState<HighCourtFolder[]>([]);
@@ -60,14 +62,16 @@ export function HighCourtFolderSelector({
 
   return (
     <div className="space-y-2">
-      <Label className="text-sm font-medium">{label}</Label>
+      <Label htmlFor="high-court-test-folder" className="text-sm font-medium">
+        {label}{required && <span className="ml-1 text-destructive">*</span>}
+      </Label>
       <div className="flex gap-2">
         <Select
           value={selectedFolderId ? String(selectedFolderId) : undefined}
           onValueChange={(value) => void onFolderSelect(Number(value))}
           disabled={loading}
         >
-          <SelectTrigger className="flex-1 bg-white">
+          <SelectTrigger id="high-court-test-folder" aria-required={required} className="flex-1 bg-white">
             <SelectValue placeholder="Select a folder..." />
           </SelectTrigger>
           <SelectContent>
@@ -107,6 +111,9 @@ export function HighCourtFolderSelector({
         </Dialog>
       </div>
       {loading && <p className="text-xs text-muted-foreground">Loading folders…</p>}
+      {required && !loading && !selectedFolderId && (
+        <p className="text-xs text-amber-700">Select or create a test folder before publishing papers.</p>
+      )}
     </div>
   );
 }

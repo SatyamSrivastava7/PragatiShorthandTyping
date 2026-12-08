@@ -234,7 +234,7 @@ export function HighCourtAdminForm() {
       return;
     }
     if (!folderId) {
-      toast({ variant: "destructive", title: "Choose a High Court folder", description: "Select an existing folder or enter a name for a new one." });
+      toast({ variant: "destructive", title: "Choose a Test Folder", description: "Select an existing test folder or create one before publishing papers." });
       return;
     }
     const papers: Record<HighCourtTestType, PaperForm> = { typing, pitman, shorthand };
@@ -324,7 +324,7 @@ export function HighCourtAdminForm() {
               <Input id="high-court-test-set-title" value={setTitle} onChange={(e) => setSetTitle(e.target.value)} placeholder="High Court Main Examination – Set 01" required />
             </div>
             <div className="space-y-2">
-              <HighCourtFolderSelector selectedFolderId={folderId} onFolderSelect={setFolderId} label="Test Folder" />
+              <HighCourtFolderSelector selectedFolderId={folderId} onFolderSelect={setFolderId} label="Test Folder" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="high-court-date">Schedule date</Label>
@@ -379,7 +379,7 @@ export function HighCourtAdminForm() {
 
         <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white/95 p-4 shadow-lg backdrop-blur">
           <p className="text-sm text-muted-foreground">You can add more papers later from Manage Tests.</p>
-          <Button type="submit" size="lg" disabled={saving || pdfReading} className="bg-gradient-to-r from-amber-600 to-orange-600">
+          <Button type="submit" size="lg" disabled={saving || pdfReading || !folderId} className="bg-gradient-to-r from-amber-600 to-orange-600">
             {saving || pdfReading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Upload className="mr-2 h-5 w-5" />}
             Publish selected papers
           </Button>
