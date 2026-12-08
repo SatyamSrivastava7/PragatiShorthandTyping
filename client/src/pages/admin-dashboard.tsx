@@ -2164,10 +2164,42 @@ export default function AdminDashboard() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <div className="flex w-full items-center gap-2 lg:max-w-xl">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search by name, ID, or mobile..."
+                        className="h-10 bg-white pl-10"
+                        value={studentListSearch}
+                        onChange={(e) => setStudentListSearch(e.target.value)}
+                      />
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      disabled={isRefreshingStudents}
+                      onClick={async () => {
+                        setIsRefreshingStudents(true);
+                        // Invalidate all user-related caches
+                        await queryClient.invalidateQueries({
+                          queryKey: ["users"],
+                        });
+                        setIsRefreshingStudents(false);
+                      }}
+                      data-testid="button-refresh-students"
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "h-4 w-4",
+                          isRefreshingStudents && "animate-spin",
+                        )}
+                      />
+                    </Button>
+                  </div>
+                  <div className="flex w-fit items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 lg:ml-auto">
                     <Label
                       htmlFor="require-payment"
-                        className="whitespace-nowrap text-sm font-medium text-slate-600"
+                      className="whitespace-nowrap text-sm font-medium text-slate-600"
                     >
                       Require Payment Verification:
                     </Label>
@@ -2182,38 +2214,6 @@ export default function AdminDashboard() {
                       data-testid="switch-require-payment"
                     />
                   </div>
-                </div>
-                <div className="flex w-full items-center gap-2 lg:max-w-xl">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search by name, ID, or mobile..."
-                      className="h-10 bg-white pl-10"
-                      value={studentListSearch}
-                      onChange={(e) => setStudentListSearch(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    disabled={isRefreshingStudents}
-                    onClick={async () => {
-                      setIsRefreshingStudents(true);
-                      // Invalidate all user-related caches
-                      await queryClient.invalidateQueries({
-                        queryKey: ["users"],
-                      });
-                      setIsRefreshingStudents(false);
-                    }}
-                    data-testid="button-refresh-students"
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "h-4 w-4",
-                        isRefreshingStudents && "animate-spin",
-                      )}
-                    />
-                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
