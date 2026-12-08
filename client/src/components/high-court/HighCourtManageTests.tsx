@@ -94,7 +94,7 @@ export function HighCourtManageTests() {
     setMovingFolderSetId(setId);
     try {
       const updated = await highCourtApi.updateTestSet(setId, { folderId });
-      setSets((current) => current.map((set) => set.id === setId ? { ...set, folderId: updated.folderId } : set));
+      setSets((current) => current.map((set) => set.id === setId ? { ...set, folderId: updated.folderId ?? folderId } : set));
       setFolderDialogSetId(null);
       toast({ title: "Exam folder moved", description: "Its papers and existing results were kept unchanged." });
     } catch (error) {
@@ -401,6 +401,15 @@ export function HighCourtManageTests() {
                               <HighCourtFolderSelector
                                 selectedFolderId={set.folderId}
                                 onFolderSelect={(folderId) => changeSetFolder(set.id, folderId)}
+                                onFolderCreated={(folder) => {
+                                  setFolders((current) => {
+                                    const existing = current.find((item) => item.id === folder.id);
+                                    if (existing) return current.map((item) => item.id === folder.id ? folder : item);
+                                    return [...current, folder].sort((a, b) => a.name.localeCompare(b.name));
+                                  });
+                                  setRenameFolderId(String(folder.id));
+                                  setRenameFolderName(folder.name);
+                                }}
                               />
                             </div>
                           </DialogContent>

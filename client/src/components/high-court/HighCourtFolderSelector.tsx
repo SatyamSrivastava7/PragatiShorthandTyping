@@ -11,11 +11,13 @@ import { highCourtApi, type HighCourtFolder } from "@/lib/highCourt";
 export function HighCourtFolderSelector({
   selectedFolderId,
   onFolderSelect,
+  onFolderCreated,
   label = "High Court Folder",
   required = false,
 }: {
   selectedFolderId: number | null;
   onFolderSelect: (folderId: number) => void | Promise<void>;
+  onFolderCreated?: (folder: HighCourtFolder) => void;
   label?: string;
   required?: boolean;
 }) {
@@ -45,6 +47,7 @@ export function HighCourtFolderSelector({
     try {
       const folder = await highCourtApi.createFolder(name);
       setFolders((current) => [...current, folder].sort((a, b) => a.name.localeCompare(b.name)));
+      onFolderCreated?.(folder);
       await onFolderSelect(folder.id);
       setNewFolderName("");
       setDialogOpen(false);
