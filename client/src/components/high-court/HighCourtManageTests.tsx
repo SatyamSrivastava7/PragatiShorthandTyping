@@ -50,6 +50,7 @@ export function HighCourtManageTests() {
   const [folders, setFolders] = useState<HighCourtFolder[]>([]);
   const [renameFolderId, setRenameFolderId] = useState("");
   const [renameFolderName, setRenameFolderName] = useState("");
+  const [movingFolderSetId, setMovingFolderSetId] = useState<number | null>(null);
 
   const fetchSets = async (offset = 0, append = false, forceRefresh = false) => {
     try {
@@ -82,6 +83,19 @@ export function HighCourtManageTests() {
       toast({ title: "Folder renamed", description: `The folder is now “${renamed.name}”.` });
     } catch (error) {
       toast({ variant: "destructive", title: "Could not rename folder", description: error instanceof Error ? error.message : "Please try again." });
+    }
+  };
+
+  const changeSetFolder = async (setId: number, folderId: number) => {
+    setMovingFolderSetId(setId);
+    try {
+      const updated = await highCourtApi.updateTestSet(setId, { folderId });
+      setSets((current) => current.map((set) => set.id === setId ? { ...set, folderId: updated.folderId } : set));
+      toast({ title: "Exam folder moved", description: "Its papers and existing results were kept unchanged." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Could not move exam folder", description: error instanceof Error ? error.message : "Please try again." });
+    } finally {
+      setMovingFolderSetId(null);
     }
   };
 
@@ -319,7 +333,22 @@ export function HighCourtManageTests() {
                       {format(new Date(`${set.dateFor}T00:00:00`), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell className="font-medium">{set.title}</TableCell>
-                    <TableCell className="text-sm text-slate-600">{folders.find((folder) => folder.id === set.folderId)?.name || "Unassigned"}</TableCell>
+                    <TableCell>
+                      <select
+                        aria-label={`High Court folder for ${set.title}`}
+                        value={set.folderId ? String(set.folderId) : ""}
+                        onChange={(event) => {
+                          const folderId = Number(event.target.value);
+                          if (Number.isInteger(folderId) && folderId > 0) void changeSetFolder(set.id, folderId);
+                        }}
+                        disabled={movingFolderSetId === set.id || folders.length === 0}
+                        className="h-9 min-w-40 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 disabled:opacity-60"
+                      >
+                        <option value="" disabled>Select folder</option>
+                        {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+                      </select>
+                      {movingFolderSetId === set.id && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-slate-500" />}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1 text-xs">
                         {HIGH_COURT_PAPERS.map((paper) => {
