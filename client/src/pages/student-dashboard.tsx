@@ -334,14 +334,6 @@ export default function StudentDashboard() {
     gcTime: 1000 * 60 * 10, // 10 minutes - keep in memory
   });
 
-  const highCourtResultsCountQuery = useQuery({
-    queryKey: ["high-court", "my-result-count", currentUser?.id],
-    queryFn: () => highCourtApi.getMyResultCount(),
-    enabled: !!currentUser?.id,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
   const typingResultsQuery = useInfiniteQuery({
     queryKey: ['results', 'paged', 'typing', currentUser?.id],
     queryFn: async ({ pageParam = 0 }) => {
@@ -603,10 +595,10 @@ export default function StudentDashboard() {
   const typingResultsCount = (resultsCountsQuery.data?.typing) ?? 0;
   const shorthandResultsCount = resultsCountsQuery.data?.shorthand ?? 0;
   const highCourtTypingResultsCount = resultsCountsQuery.data?.['allahabad-hc'] ?? 0;
-  const highCourtResultsCount = highCourtResultsCountQuery.data ?? 0;
+  const highCourtResultsCount = resultsCountsQuery.data?.highCourt ?? 0;
   const totalResultsCount = typingResultsCount + shorthandResultsCount + highCourtTypingResultsCount + highCourtResultsCount;
-  const resultsTotalLoading = resultsCountsQuery.isLoading || highCourtResultsCountQuery.isLoading;
-  const resultsTotalError = resultsCountsQuery.isError || highCourtResultsCountQuery.isError;
+  const resultsTotalLoading = resultsCountsQuery.isLoading;
+  const resultsTotalError = resultsCountsQuery.isError;
 
   // Fetch lightweight counts for UI (avoid fetching full lists just for counts)
   const countsQuery = useQuery({
@@ -2006,7 +1998,7 @@ export default function StudentDashboard() {
                   <div>
                     <p className="text-sm text-amber-100 font-medium">High Court</p>
                     <p className="text-3xl font-bold mt-1">
-                      {highCourtResultsCountQuery.isLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading High Court result count" /> : highCourtResultsCountQuery.isError ? "—" : highCourtResultsCount}
+                      {resultsCountsQuery.isLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading High Court result count" /> : resultsCountsQuery.isError ? "—" : highCourtResultsCount}
                     </p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">

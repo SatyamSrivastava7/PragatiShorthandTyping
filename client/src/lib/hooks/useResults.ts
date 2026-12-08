@@ -44,7 +44,8 @@ export function useResults(studentId?: number, enableQuery: boolean = true, para
     queryKey: ['results', 'counts', studentId],
     queryFn: () => resultsApi.getCounts({ studentId }),
     enabled: enableQuery,
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 0,
+    refetchOnMount: "always",
     retry: 1,
     gcTime: 30 * 60 * 1000, // 30 minutes
     refetchOnWindowFocus: false,

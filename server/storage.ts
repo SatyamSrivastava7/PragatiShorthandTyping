@@ -156,8 +156,7 @@ export interface IStorage {
   updateHighCourtTest(id: number, data: Partial<Pick<HighCourtTest, "title" | "originalText" | "duration" | "pdfFile">>): Promise<HighCourtTest | undefined>;
   upsertHighCourtAttempt(attempt: InsertHighCourtAttempt): Promise<HighCourtAttempt>;
   getHighCourtAttemptsByStudent(studentId: number): Promise<HighCourtAttempt[]>;
-  getHighCourtGroupedResultCountByStudent(studentId: number): Promise<number>;
-  getAllHighCourtGroupedResultCount(): Promise<number>;
+  getHighCourtGroupedResultCount(studentId?: number): Promise<number>;
   getAllHighCourtAttempts(): Promise<HighCourtAttempt[]>;
 }
 
@@ -397,20 +396,24 @@ export class DatabaseStorage implements IStorage {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     // Single query with GROUP BY instead of multiple queries
-    const countResults = await db
-      .select({
-        contentType: results.contentType,
-        cnt: sql<number>`count(*)`.as('cnt')
-      })
-      .from(results)
-      .where(whereClause)
-      .groupBy(results.contentType);
+    const [countResults, highCourtCount] = await Promise.all([
+      db
+        .select({
+          contentType: results.contentType,
+          cnt: sql<number>`count(*)`.as('cnt')
+        })
+        .from(results)
+        .where(whereClause)
+        .groupBy(results.contentType),
+      this.getHighCourtGroupedResultCount(studentId),
+    ]);
 
     // Convert to the expected format
     const resultObj: Record<string, number> = { typing: 0, shorthand: 0 };
     for (const row of countResults) {
       resultObj[row.contentType] = Number(row.cnt);
     }
+    resultObj.highCourt = highCourtCount;
 
     return resultObj;
   }
@@ -1023,22 +1026,19 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(highCourtAttempts.submittedAt));
   }
 
-  async getHighCourtGroupedResultCountByStudent(studentId: number): Promise<number> {
-    const [row] = await db
-      .select({
-        count: sql<number>`count(distinct ${highCourtAttempts.testSetId})`,
-      })
-      .from(highCourtAttempts)
-      .where(eq(highCourtAttempts.studentId, studentId));
-    return Number(row?.count ?? 0);
-  }
-
-  async getAllHighCourtGroupedResultCount(): Promise<number> {
-    const [row] = await db
-      .select({
-        count: sql<number>`count(distinct (${highCourtAttempts.studentId}, ${highCourtAttempts.testSetId}))`,
-      })
-      .from(highCourtAttempts);
+  async getHighCourtGroupedResultCount(studentId?: number): Promise<number> {
+    const [row] = typeof studentId === "number"
+      ? await db
+          .select({
+            count: sql<number>`count(distinct ${highCourtAttempts.testSetId})`,
+          })
+          .from(highCourtAttempts)
+          .where(eq(highCourtAttempts.studentId, studentId))
+      : await db
+          .select({
+            count: sql<number>`count(distinct (${highCourtAttempts.studentId}, ${highCourtAttempts.testSetId}))`,
+          })
+          .from(highCourtAttempts);
     return Number(row?.count ?? 0);
   }
 

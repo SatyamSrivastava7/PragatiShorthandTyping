@@ -248,10 +248,6 @@ export const highCourtApi = {
       limit: Number(page?.limit || items.length),
     } satisfies HighCourtPage<HighCourtGroupedResult>;
   },
-  getMyResultCount: async () => {
-    const response = await request<{ count: number }>("/api/high-court/results/me/count", { cache: "no-store" });
-    return response.count;
-  },
   getAllResults: async (options: { limit?: number; offset?: number } = {}) => {
     const query = new URLSearchParams();
     if (options.limit !== undefined) query.set("limit", String(options.limit));
@@ -265,10 +261,6 @@ export const highCourtApi = {
       offset: Number(page?.offset || 0),
       limit: Number(page?.limit || items.length),
     } satisfies HighCourtPage<HighCourtGroupedResult>;
-  },
-  getAllResultCount: async () => {
-    const response = await request<{ count: number }>("/api/high-court/results/count", { cache: "no-store" });
-    return response.count;
   },
   updateTestSet: async (id: number, data: { name?: string; dateFor?: string; isEnabled?: boolean; folderId?: number }) => {
     const result = await request<HighCourtTestSet>(`/api/high-court/test-sets/${id}`, {

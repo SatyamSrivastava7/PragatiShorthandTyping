@@ -2586,36 +2586,6 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/high-court/results/me/count", async (req, res) => {
-    try {
-      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
-      const currentUser = await storage.getUser(req.session.userId);
-      if (!currentUser) return res.status(401).json({ message: "Unauthorized" });
-
-      const count = await storage.getHighCourtGroupedResultCountByStudent(currentUser.id);
-      res.json({ count });
-    } catch (error) {
-      console.error("Error fetching High Court result count:", error);
-      res.status(500).json({ message: "Failed to fetch High Court result count" });
-    }
-  });
-
-  app.get("/api/high-court/results/count", async (req, res) => {
-    try {
-      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
-      const currentUser = await storage.getUser(req.session.userId);
-      if (!currentUser || currentUser.role !== "admin") {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
-      const count = await storage.getAllHighCourtGroupedResultCount();
-      res.json({ count });
-    } catch (error) {
-      console.error("Error fetching admin High Court result count:", error);
-      res.status(500).json({ message: "Failed to fetch High Court result count" });
-    }
-  });
-
   // Admin: get every student's high court results grouped by test set
   app.get("/api/high-court/results", async (req, res) => {
     try {
