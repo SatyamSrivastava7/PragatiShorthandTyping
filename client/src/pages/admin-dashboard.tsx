@@ -2089,9 +2089,9 @@ export default function AdminDashboard() {
             </div>
 
             {/* Main Student Management Card */}
-            <Card className="shadow-lg border-0">
-              <CardHeader className="bg-gradient-to-r from-slate-50 to-blue-50/50 border-b">
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <Card className="overflow-hidden border border-slate-200 shadow-sm">
+              <CardHeader className="space-y-4 border-b bg-white p-5">
+                <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-start">
                   <div>
                     <CardTitle className="text-xl flex items-center gap-2">
                       <div className="p-2 bg-blue-100 rounded-lg">
@@ -2103,14 +2103,14 @@ export default function AdminDashboard() {
                       Manage student access and payment status
                     </CardDescription>
                   </div>
-                  <div className="flex flex-wrap items-end sm:items-center gap-2 w-full lg:w-auto">
+                  <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-auto xl:grid-cols-3">
                     {feePlans.map(({ key, label }) => (
-                      <div key={key} className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border shadow-sm">
-                        <Label className="text-xs font-medium whitespace-nowrap">{label} Fee:</Label>
+                      <div key={key} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <Label className="whitespace-nowrap text-xs font-medium text-slate-600">{label} Fee</Label>
                         <Input
                           type="number"
                           min="0"
-                          className="w-20 h-8 text-center font-semibold"
+                          className="h-8 w-20 bg-white text-center font-semibold"
                           value={localRegFees[key] ?? ""}
                           onChange={(e) => {
                             feeSettingsEditedRef.current = true;
@@ -2122,7 +2122,7 @@ export default function AdminDashboard() {
                         />
                       </div>
                     ))}
-                    <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border shadow-sm">
+                    <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                       <Label className="text-sm font-medium whitespace-nowrap">
                         QR Code:
                       </Label>
@@ -2163,11 +2163,11 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t">
-                  <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border shadow-sm">
+                <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                     <Label
                       htmlFor="require-payment"
-                      className="text-sm font-medium whitespace-nowrap"
+                        className="whitespace-nowrap text-sm font-medium text-slate-600"
                     >
                       Require Payment Verification:
                     </Label>
@@ -2183,12 +2183,12 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
-                <div className="mt-4 flex gap-2">
+                <div className="flex w-full items-center gap-2 lg:max-w-xl">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search by name, ID, or mobile..."
-                      className="pl-10 bg-white shadow-sm"
+                      className="h-10 bg-white pl-10"
                       value={studentListSearch}
                       onChange={(e) => setStudentListSearch(e.target.value)}
                     />
