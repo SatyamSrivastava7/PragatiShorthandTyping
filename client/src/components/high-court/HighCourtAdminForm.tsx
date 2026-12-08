@@ -23,6 +23,7 @@ export function PaperFields({
   shorthand,
   pdfUrl,
   onPdfReadingChange,
+  onPdfSelected,
   onPdfLoaded,
 }: {
   label: string;
@@ -32,12 +33,12 @@ export function PaperFields({
   shorthand?: boolean;
   pdfUrl?: string;
   onPdfReadingChange?: (reading: boolean) => void;
+  onPdfSelected?: (fileName: string) => void;
   onPdfLoaded?: (pdfFile: string) => void;
 }) {
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
   const [selectedPdfName, setSelectedPdfName] = useState<string | null>(null);
-  const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const pdfReaderRef = useRef<FileReader | null>(null);
   const setReading = (reading: boolean) => {
     setPdfReading(reading);
@@ -49,6 +50,7 @@ export function PaperFields({
       pdfReaderRef.current.abort();
     }
     setSelectedPdfName(file.name);
+    onPdfSelected?.(file.name);
     setPdfReadError(null);
     setReading(true);
     const reader = new FileReader();
@@ -101,29 +103,25 @@ export function PaperFields({
           <div className="space-y-2">
             <Label>Upload PDF File</Label>
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
-              <Button type="button" variant="outline" onClick={() => pdfInputRef.current?.click()} disabled={pdfReading}>
-                <FileText className="mr-2 h-4 w-4" /> Choose PDF
-              </Button>
               <Input
-                ref={pdfInputRef}
                 type="file"
                 accept="application/pdf,.pdf"
-                className="sr-only"
+                className="max-w-full bg-white file:mr-3 file:rounded file:bg-amber-50 file:px-3 file:py-1.5 file:font-semibold file:text-amber-800"
                 aria-label="Choose Pitman PDF file"
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  uploadPdf(file);
-                }}
+                onChange={(event) => uploadPdf(event.currentTarget.files?.[0])}
               />
-              {!selectedPdfName && !paper.pdfFile && <span className="text-sm text-slate-500">No PDF selected</span>}
+              {!selectedPdfName && !paper.pdfFileName && !paper.pdfFile && <span className="text-sm text-slate-500">No PDF selected</span>}
             </div>
-            {selectedPdfName && (
+            {(selectedPdfName || paper.pdfFileName) && (
               <div aria-live="polite" className={`text-xs font-medium ${pdfReadError ? "text-destructive" : "text-emerald-700"}`}>
                 <p>
-                  {pdfReading ? `Selected: ${selectedPdfName} — reading…` : pdfReadError ? `Selected: ${selectedPdfName}` : `Selected: ${selectedPdfName} — ready to upload`}
+                  {pdfReading
+                    ? `Selected: ${selectedPdfName || paper.pdfFileName} — reading…`
+                    : pdfReadError
+                      ? `Selected: ${selectedPdfName || paper.pdfFileName}`
+                      : `Selected: ${selectedPdfName || paper.pdfFileName} — ready to upload`}
                 </p>
-                {!pdfReading && !pdfReadError && paper.pdfFileName === selectedPdfName && paper.pdfFile && (
+                {!pdfReading && !pdfReadError && paper.pdfFileName && paper.pdfFile && (
                   <a href={paper.pdfFile} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-purple-700 underline underline-offset-2">
                     <FileText className="h-3.5 w-3.5" /> View selected PDF
                   </a>
@@ -132,7 +130,7 @@ export function PaperFields({
             )}
             {pdfReading && <p className="text-xs text-amber-700">Save will be available when it finishes.</p>}
             {pdfReadError && <p role="alert" className="text-xs text-destructive">{pdfReadError}</p>}
-            {!selectedPdfName && paper.pdfFile && (
+            {!selectedPdfName && !paper.pdfFileName && paper.pdfFile && (
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <p className="font-medium text-emerald-700">An existing PDF is attached.</p>
                 <a
@@ -337,7 +335,14 @@ export function HighCourtAdminForm() {
           <PaperFields label="Typing Test · 100 Marks" paper={typing} onChange={(changes) => setTyping((current) => ({ ...current, ...changes }))} />
         )}
         {selectedPaperTypes.includes("pitman") && (
-          <PaperFields label="Pitman Test · 100 Marks" paper={pitman} onChange={(changes) => setPitman((current) => ({ ...current, ...changes }))} onPdfReadingChange={setPdfReading} pitman />
+          <PaperFields
+            label="Pitman Test · 100 Marks"
+            paper={pitman}
+            onChange={(changes) => setPitman((current) => ({ ...current, ...changes }))}
+            onPdfSelected={(fileName) => setPitman((current) => ({ ...current, pdfFileName: fileName }))}
+            onPdfReadingChange={setPdfReading}
+            pitman
+          />
         )}
         {selectedPaperTypes.includes("shorthand") && (
           <PaperFields label="Shorthand Test · 200 Marks" paper={shorthand} onChange={(changes) => setShorthand((current) => ({ ...current, ...changes }))} shorthand />

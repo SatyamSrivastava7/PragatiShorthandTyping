@@ -461,6 +461,9 @@ export function HighCourtManageTests() {
                                   }
                                   pitman
                                   onPdfReadingChange={setPdfReading}
+                                  onPdfSelected={(fileName) => {
+                                    setEditPapers((prev) => prev ? { ...prev, pitman: { ...prev.pitman, pdfFileName: fileName } } : prev);
+                                  }}
                                   onPdfLoaded={(pdfFile) => { pendingPitmanPdfRef.current = pdfFile; }}
                                   pdfUrl={editingSet?.tests.find((test) => test.type === "pitman")?.id
                                     ? `/api/high-court/tests/${editingSet?.tests.find((test) => test.type === "pitman")?.id}/pdf`
