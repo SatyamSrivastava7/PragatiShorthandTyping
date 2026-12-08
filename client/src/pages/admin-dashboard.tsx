@@ -2042,7 +2042,7 @@ export default function AdminDashboard() {
         return (
           <div className="space-y-6">
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card className="border-0 shadow-md bg-gradient-to-br from-blue-500 to-blue-600 text-white">
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between">
@@ -2371,7 +2371,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Test Type Selection */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card
                 className={cn(
                   "cursor-pointer transition-all duration-200 border-2",
@@ -3593,7 +3593,7 @@ export default function AdminDashboard() {
                   }}
                   className="w-full"
                 >
-                  <div className="px-6 pt-4 border-b bg-slate-50 flex justify-between items-center">
+                  <div className="px-6 pt-4 border-b bg-slate-50 flex flex-wrap justify-between items-center gap-2">
                     <TabsList className="bg-white shadow-sm">
                       <TabsTrigger
                         value="typing"
@@ -3620,45 +3620,47 @@ export default function AdminDashboard() {
                         <Award className="h-4 w-4 mr-2" /> High Court Results
                       </TabsTrigger>
                     </TabsList>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      disabled={isRefreshingResults || isHighCourtResultsLoading}
-                      onClick={async () => {
-                        setIsRefreshingResults(true);
-                        await queryClient.invalidateQueries({
-                          queryKey: ["results"],
-                        });
-                        if (activeResultsTab === "high-court") {
-                          await fetchHighCourtResults();
-                        }
-                        setIsRefreshingResults(false);
-                      }}
-                      data-testid="button-refresh-results"
-                    >
-                      <RefreshCw
-                        className={cn(
-                          "h-4 w-4",
-                          (isRefreshingResults || isHighCourtResultsLoading) && "animate-spin",
-                        )}
-                      />
-                    </Button>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => {
-                        if (activeResultsTab === "high-court") {
-                          handleDownloadSelectedHighCourtResults();
-                        } else {
-                          handleDownloadSelectedResults(activeResultsTab);
-                        }
-                      }}
-                      disabled={activeResultsTab === "high-court" ? selectedHighCourtKeys.length === 0 : selectedResultIds.length === 0}
-                      className="ml-2 gap-2 bg-green-600 hover:bg-green-700"
-                    >
-                      <Download className="h-4 w-4" />
-                      Get Results ({activeResultsTab === "high-court" ? selectedHighCourtKeys.length : selectedResultIds.length})
-                    </Button>
+                    <div className="ml-auto flex items-center gap-2">
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => {
+                          if (activeResultsTab === "high-court") {
+                            handleDownloadSelectedHighCourtResults();
+                          } else {
+                            handleDownloadSelectedResults(activeResultsTab);
+                          }
+                        }}
+                        disabled={activeResultsTab === "high-court" ? selectedHighCourtKeys.length === 0 : selectedResultIds.length === 0}
+                        className="gap-2 bg-green-600 hover:bg-green-700"
+                      >
+                        <Download className="h-4 w-4" />
+                        Get Results ({activeResultsTab === "high-court" ? selectedHighCourtKeys.length : selectedResultIds.length})
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        disabled={isRefreshingResults || isHighCourtResultsLoading}
+                        onClick={async () => {
+                          setIsRefreshingResults(true);
+                          await queryClient.invalidateQueries({
+                            queryKey: ["results"],
+                          });
+                          if (activeResultsTab === "high-court") {
+                            await fetchHighCourtResults();
+                          }
+                          setIsRefreshingResults(false);
+                        }}
+                        data-testid="button-refresh-results"
+                      >
+                        <RefreshCw
+                          className={cn(
+                            "h-4 w-4",
+                            (isRefreshingResults || isHighCourtResultsLoading) && "animate-spin",
+                          )}
+                        />
+                      </Button>
+                    </div>
                   </div>
 
                   {["typing", "shorthand", "allahabad-hc"].map((type) => (
