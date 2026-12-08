@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Edit, Loader2, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Award, Edit, Loader2, RefreshCw, Search, Trash2, FolderPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { format } from "date-fns";
-import { highCourtApi, HIGH_COURT_PAPERS, type HighCourtTestSet, type HighCourtTestType } from "@/lib/highCourt";
+import { highCourtApi, HIGH_COURT_PAPERS, type HighCourtFolder, type HighCourtTestSet, type HighCourtTestType } from "@/lib/highCourt";
 import { PaperFields, type PaperForm } from "./HighCourtAdminForm";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -47,6 +47,9 @@ export function HighCourtManageTests() {
   const [loadedPaperIds, setLoadedPaperIds] = useState<Partial<Record<HighCourtTestType, number>>>({});
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [folders, setFolders] = useState<HighCourtFolder[]>([]);
+  const [renameFolderId, setRenameFolderId] = useState("");
+  const [renameFolderName, setRenameFolderName] = useState("");
 
   const fetchSets = async (offset = 0, append = false, forceRefresh = false) => {
     try {
@@ -61,8 +64,26 @@ export function HighCourtManageTests() {
   useEffect(() => {
     setLoading(true);
     fetchSets().finally(() => setLoading(false));
+    highCourtApi.getFolders().then((items) => {
+      setFolders(items);
+      if (items[0]) {
+        setRenameFolderId(String(items[0].id));
+        setRenameFolderName(items[0].name);
+      }
+    }).catch(() => toast({ variant: "destructive", title: "Error", description: "Could not load High Court folders." }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const renameFolder = async () => {
+    if (!renameFolderId || !renameFolderName.trim()) return;
+    try {
+      const renamed = await highCourtApi.renameFolder(Number(renameFolderId), renameFolderName.trim());
+      setFolders((current) => current.map((folder) => folder.id === renamed.id ? renamed : folder));
+      toast({ title: "Folder renamed", description: `The folder is now “${renamed.name}”.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Could not rename folder", description: error instanceof Error ? error.message : "Please try again." });
+    }
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -255,6 +276,25 @@ export function HighCourtManageTests() {
         </div>
       </CardHeader>
       <CardContent className="p-0">
+        <div className="flex flex-wrap items-end gap-3 border-b bg-slate-50/70 p-4">
+          <div className="min-w-48 space-y-1.5">
+            <Label htmlFor="hc-folder-to-rename" className="text-xs">Rename High Court folder</Label>
+            <select id="hc-folder-to-rename" value={renameFolderId} onChange={(event) => {
+              const id = event.target.value;
+              setRenameFolderId(id);
+              setRenameFolderName(folders.find((folder) => String(folder.id) === id)?.name || "");
+            }} className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm">
+              {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+            </select>
+          </div>
+          <div className="min-w-56 flex-1 space-y-1.5">
+            <Label htmlFor="hc-folder-new-name" className="text-xs">Folder name</Label>
+            <Input id="hc-folder-new-name" value={renameFolderName} onChange={(event) => setRenameFolderName(event.target.value)} className="h-9 bg-white" />
+          </div>
+          <Button variant="outline" className="h-9" onClick={renameFolder} disabled={!renameFolderId || !renameFolderName.trim()}>
+            <FolderPen className="mr-2 h-4 w-4" /> Rename folder
+          </Button>
+        </div>
         {loading ? (
           <div className="flex items-center justify-center p-12 text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin mr-2" /> Loading High Court exam folders...
@@ -266,6 +306,7 @@ export function HighCourtManageTests() {
                 <TableRow>
                   <TableHead className="font-semibold">Date</TableHead>
                   <TableHead className="font-semibold">Exam Folder</TableHead>
+                  <TableHead className="font-semibold">High Court</TableHead>
                   <TableHead className="font-semibold">Papers</TableHead>
                   <TableHead className="font-semibold">Status</TableHead>
                   <TableHead className="font-semibold text-right">Actions</TableHead>
@@ -278,6 +319,7 @@ export function HighCourtManageTests() {
                       {format(new Date(`${set.dateFor}T00:00:00`), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell className="font-medium">{set.title}</TableCell>
+                    <TableCell className="text-sm text-slate-600">{folders.find((folder) => folder.id === set.folderId)?.name || "Unassigned"}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1 text-xs">
                         {HIGH_COURT_PAPERS.map((paper) => {
@@ -399,7 +441,7 @@ export function HighCourtManageTests() {
                 ))}
                 {filteredSets.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                       <Award className="h-10 w-10 mx-auto mb-3 opacity-30" />
                       No High Court exam folders yet
                     </TableCell>

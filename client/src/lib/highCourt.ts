@@ -1,4 +1,5 @@
 export type HighCourtTestType = "typing" | "pitman" | "shorthand";
+export interface HighCourtFolder { id: number; name: string; createdAt: string }
 
 export interface HighCourtTest {
   id: number;
@@ -17,6 +18,7 @@ export interface HighCourtTestSet {
   title: string;
   dateFor: string;
   isEnabled: boolean;
+  folderId: number | null;
   createdAt: string;
   tests: HighCourtTest[];
 }
@@ -193,9 +195,12 @@ function normalizeGroupedResult(group: any): HighCourtGroupedResult {
 }
 
 export const highCourtApi = {
-  getTestSets: async (options: { limit?: number; offset?: number; forceRefresh?: boolean } = {}) => {
+  getFolders: async () => request<HighCourtFolder[]>("/api/high-court/folders", { cache: "no-store" }),
+  createFolder: async (name: string) => request<HighCourtFolder>("/api/high-court/folders", { method: "POST", body: JSON.stringify({ name }) }),
+  renameFolder: async (id: number, name: string) => request<HighCourtFolder>(`/api/high-court/folders/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+  getTestSets: async (options: { limit?: number; offset?: number; forceRefresh?: boolean; folderId?: number } = {}) => {
     const { forceRefresh = false, ...pagination } = options;
-    const cacheKey = `${pagination.limit ?? ""}:${pagination.offset ?? ""}`;
+    const cacheKey = `${pagination.folderId ?? "all"}:${pagination.limit ?? ""}:${pagination.offset ?? ""}`;
     if (!forceRefresh) {
       const cached = testSetPageCache.get(cacheKey);
       if (cached) return cached;
@@ -204,6 +209,7 @@ export const highCourtApi = {
     const query = new URLSearchParams();
     if (pagination.limit !== undefined) query.set("limit", String(pagination.limit));
     if (pagination.offset !== undefined) query.set("offset", String(pagination.offset));
+    if (pagination.folderId !== undefined) query.set("folderId", String(pagination.folderId));
     const suffix = query.toString() ? `?${query.toString()}` : "";
     const page = normalizeSetPage(await request<any>(`/api/high-court/test-sets${suffix}`));
     testSetPageCache.set(cacheKey, page);
@@ -252,7 +258,7 @@ export const highCourtApi = {
       limit: Number(page?.limit || items.length),
     } satisfies HighCourtPage<HighCourtGroupedResult>;
   },
-  updateTestSet: async (id: number, data: { name?: string; dateFor?: string; isEnabled?: boolean }) => {
+  updateTestSet: async (id: number, data: { name?: string; dateFor?: string; isEnabled?: boolean; folderId?: number }) => {
     const result = await request<HighCourtTestSet>(`/api/high-court/test-sets/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -275,6 +281,7 @@ export const highCourtApi = {
   },
   createTestSet: async (data: {
     title: string;
+    folderId: number;
     dateFor: string;
     tests: Array<{
       type: HighCourtTestType;
@@ -289,6 +296,7 @@ export const highCourtApi = {
       method: "POST",
       body: JSON.stringify({
         name: data.title,
+        folderId: data.folderId,
         dateFor: data.dateFor,
         tests: data.tests.map((test) => ({
           type: test.type,

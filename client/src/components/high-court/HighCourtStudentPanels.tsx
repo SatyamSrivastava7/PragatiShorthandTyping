@@ -4,7 +4,7 @@ import { Award, CalendarDays, ChevronLeft, Download, Eye, FileText, Loader2, Pen
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { highCourtApi, HIGH_COURT_PAPERS, type HighCourtGroupedResult, type HighCourtTestSet, type HighCourtTestType } from "@/lib/highCourt";
+import { highCourtApi, HIGH_COURT_PAPERS, type HighCourtFolder, type HighCourtGroupedResult, type HighCourtTestSet, type HighCourtTestType } from "@/lib/highCourt";
 import { HighCourtErrorComparison } from "./HighCourtErrorComparison";
 import { downloadHighCourtPdf } from "@/lib/highCourtPdf";
 
@@ -37,6 +37,8 @@ const saveReturnSetId = (setId: number | null) => {
 };
 
 export function HighCourtStudentArea() {
+  const [folders, setFolders] = useState<HighCourtFolder[]>([]);
+  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
   const [sets, setSets] = useState<HighCourtTestSet[]>([]);
   const [selected, setSelected] = useState<HighCourtTestSet | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,11 +49,10 @@ export function HighCourtStudentArea() {
 
   useEffect(() => {
     let cancelled = false;
-    highCourtApi.getTestSets({ limit: 6, offset: 0 })
-      .then((page) => {
+    highCourtApi.getFolders()
+      .then((items) => {
         if (cancelled) return;
-        setSets(page.items);
-        setHasMore(page.hasMore);
+        setFolders(items);
       })
       .catch((reason) => {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "Unable to load High Court folders.");
@@ -64,7 +65,18 @@ export function HighCourtStudentArea() {
     if (returnSetId !== null) {
       highCourtApi.getTestSet(returnSetId)
         .then((testSet) => {
-          if (!cancelled) setSelected(testSet);
+          if (!cancelled) {
+            setSelected(testSet);
+            setSelectedFolderId(testSet.folderId);
+          }
+          if (testSet.folderId !== null) {
+            return highCourtApi.getTestSets({ limit: 6, offset: 0, folderId: testSet.folderId }).then((page) => {
+              if (!cancelled) {
+                setSets(page.items);
+                setHasMore(page.hasMore);
+              }
+            });
+          }
         })
         .catch((reason) => {
           if (!cancelled) setError(reason instanceof Error ? reason.message : "Unable to restore this High Court folder.");
@@ -79,10 +91,24 @@ export function HighCourtStudentArea() {
     };
   }, []);
 
+  const openFolder = async (folderId: number) => {
+    setLoading(true);
+    setSelectedFolderId(folderId);
+    try {
+      const page = await highCourtApi.getTestSets({ limit: 6, offset: 0, folderId });
+      setSets(page.items);
+      setHasMore(page.hasMore);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load exam folders.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loadMore = async () => {
     setLoadingMore(true);
     try {
-      const page = await highCourtApi.getTestSets({ limit: 6, offset: sets.length });
+      const page = await highCourtApi.getTestSets({ limit: 6, offset: sets.length, folderId: selectedFolderId ?? undefined });
       setSets((current) => [...current, ...page.items]);
       setHasMore(page.hasMore);
     } catch (reason) {
@@ -99,7 +125,7 @@ export function HighCourtStudentArea() {
     return (
       <section className="high-court-student-area space-y-5">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => { setSelected(null); saveReturnSetId(null); }} aria-label="All High Court folders"><ChevronLeft className="h-4 w-4" /></Button>
+          <Button variant="outline" size="icon" onClick={() => { setSelected(null); saveReturnSetId(null); }} aria-label="Back to exam folders"><ChevronLeft className="h-4 w-4" /></Button>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-amber-700">High Court examination folder</p>
             <h2 className="text-xl font-bold text-slate-900">{selected.title}</h2>
@@ -144,20 +170,30 @@ export function HighCourtStudentArea() {
     );
   }
 
+  const selectedFolder = folders.find((folder) => folder.id === selectedFolderId);
   return (
     <section className="high-court-student-area space-y-5">
       <div className="flex items-center gap-3">
+        {selectedFolder && <Button variant="outline" size="icon" onClick={() => { setSelectedFolderId(null); setSets([]); setHasMore(false); }} aria-label="All High Court folders"><ChevronLeft className="h-4 w-4" /></Button>}
         <div className="rounded-xl bg-amber-100 p-3"><Award className="h-6 w-6 text-amber-700" /></div>
-        <div><h2 className="text-xl font-bold text-slate-900">High Court Assessments</h2><p className="text-sm text-slate-500">Select an English exam folder, then complete Typing, Pitman, and Shorthand.</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900">{selectedFolder?.name || "High Court Assessments"}</h2><p className="text-sm text-slate-500">{selectedFolder ? "Select an exam folder, then choose Typing, Shorthand, or Pitman." : "Select a High Court folder to view its exam folders."}</p></div>
       </div>
-      {!sets.length ? (
-        <Card className="border-dashed"><CardContent className="p-12 text-center text-slate-500"><FileText className="mx-auto mb-3 h-10 w-10 text-slate-400" />No High Court exam folders have been published yet.</CardContent></Card>
+      {!selectedFolder ? (
+        folders.length === 0 ? <Card className="border-dashed"><CardContent className="p-12 text-center text-slate-500"><FileText className="mx-auto mb-3 h-10 w-10 text-slate-400" />No High Court folders have been published yet.</CardContent></Card> :
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {folders.map((folder) => <Card key={folder.id} className="group border-amber-100 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
+            <CardHeader><div className="mb-3 w-fit rounded-lg bg-amber-100 p-2"><Award className="h-5 w-5 text-amber-700" /></div><CardTitle>{folder.name}</CardTitle><CardDescription>High Court assessments</CardDescription></CardHeader>
+            <CardFooter><Button onClick={() => openFolder(folder.id)} className="w-full bg-amber-600 hover:bg-amber-700">Open folder</Button></CardFooter>
+          </Card>)}
+        </div>
+      ) : !sets.length ? (
+        <Card className="border-dashed"><CardContent className="p-12 text-center text-slate-500"><FileText className="mx-auto mb-3 h-10 w-10 text-slate-400" />No exam folders are available in this folder yet.</CardContent></Card>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {sets.map((set) => <Card key={set.id} className="group border-amber-100 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
             <CardHeader><div className="mb-3 flex items-center justify-between"><div className="rounded-lg bg-amber-100 p-2"><Award className="h-5 w-5 text-amber-700" /></div><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">English</span></div><CardTitle className="leading-snug">{set.title}</CardTitle><CardDescription className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{new Date(`${set.dateFor}T00:00:00`).toLocaleDateString()}</CardDescription></CardHeader>
             <CardContent><div className="grid grid-cols-3 gap-2 text-center text-xs font-semibold text-slate-600"><span className="rounded bg-blue-50 p-2">Typing<br /><b>100</b></span><span className="rounded bg-rose-50 p-2">Pitman<br /><b>100</b></span><span className="rounded bg-orange-50 p-2">Shorthand<br /><b>200</b></span></div></CardContent>
-            <CardFooter><Button onClick={() => highCourtApi.getTestSet(set.id).then((testSet) => { saveReturnSetId(set.id); setSelected(testSet); }).catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to open this folder."))} className="w-full bg-amber-600 hover:bg-amber-700">Open folder</Button></CardFooter>
+            <CardFooter><Button onClick={() => highCourtApi.getTestSet(set.id).then((testSet) => { saveReturnSetId(set.id); setSelected(testSet); }).catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to open this folder."))} className="w-full bg-amber-600 hover:bg-amber-700">Open exam folder</Button></CardFooter>
           </Card>)}
         </div>
       )}

@@ -1888,6 +1888,7 @@ export async function registerRoutes(
 
   const hcCreateSetSchema = z.object({
     name: z.string().min(1, "name is required"),
+    folderId: z.number().int().positive(),
     dateFor: z.string().min(1, "dateFor is required").optional(),
     tests: z.array(hcTestPaperSchema).min(1, "At least one High Court paper is required").max(3, "A High Court folder can contain at most three papers"),
   });
@@ -1896,6 +1897,60 @@ export async function registerRoutes(
     testSetId: z.number().int().positive(),
     testId: z.number().int().positive(),
     typedText: z.string(),
+  });
+
+  // First-level High Court folders (regions/courts).
+  app.get("/api/high-court/folders", async (req, res) => {
+    try {
+      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
+      const currentUser = await storage.getUser(req.session.userId);
+      if (!currentUser) return res.status(401).json({ message: "Unauthorized" });
+      let folders = await storage.getHighCourtFolders();
+      if (currentUser.role !== "admin") {
+        const enabledSets = await storage.getHighCourtTestSetsPage(5000, 0, true);
+        const visibleIds = new Set(enabledSets.map((set) => set.folderId).filter((id): id is number => id !== null));
+        folders = folders.filter((folder) => visibleIds.has(folder.id));
+      }
+      res.json(folders);
+    } catch (error) {
+      console.error("Error fetching High Court folders:", error);
+      res.status(500).json({ message: "Failed to fetch High Court folders" });
+    }
+  });
+
+  app.post("/api/high-court/folders", async (req, res) => {
+    try {
+      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
+      const currentUser = await storage.getUser(req.session.userId);
+      if (!currentUser || currentUser.role !== "admin") return res.status(403).json({ message: "Admin access required" });
+      const parsed = z.object({ name: z.string().trim().min(1).max(120) }).safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: fromZodError(parsed.error).message });
+      const existing = (await storage.getHighCourtFolders()).find((folder) => folder.name.toLowerCase() === parsed.data.name.toLowerCase());
+      if (existing) return res.status(409).json({ message: "A folder with this name already exists." });
+      res.status(201).json(await storage.createHighCourtFolder(parsed.data.name));
+    } catch (error) {
+      console.error("Error creating High Court folder:", error);
+      res.status(500).json({ message: "Failed to create High Court folder" });
+    }
+  });
+
+  app.patch("/api/high-court/folders/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) return res.status(401).json({ message: "Unauthorized" });
+      const currentUser = await storage.getUser(req.session.userId);
+      if (!currentUser || currentUser.role !== "admin") return res.status(403).json({ message: "Admin access required" });
+      const id = Number(req.params.id);
+      const parsed = z.object({ name: z.string().trim().min(1).max(120) }).safeParse(req.body);
+      if (!validateId(id) || !parsed.success) return res.status(400).json({ message: "A valid folder ID and name are required." });
+      const existing = (await storage.getHighCourtFolders()).find((folder) => folder.name.toLowerCase() === parsed.data.name.toLowerCase() && folder.id !== id);
+      if (existing) return res.status(409).json({ message: "A folder with this name already exists." });
+      const folder = await storage.updateHighCourtFolder(id, parsed.data.name);
+      if (!folder) return res.status(404).json({ message: "High Court folder not found." });
+      res.json(folder);
+    } catch (error) {
+      console.error("Error renaming High Court folder:", error);
+      res.status(500).json({ message: "Failed to rename High Court folder" });
+    }
   });
 
   // Admin: batch-create one test set with its tests atomically
@@ -1914,7 +1969,10 @@ export async function registerRoutes(
         return res.status(400).json({ message: fromZodError(parsed.error).message });
       }
 
-      const { name, dateFor, tests } = parsed.data;
+      const { name, folderId, dateFor, tests } = parsed.data;
+      if (!(await storage.getHighCourtFolders()).some((folder) => folder.id === folderId)) {
+        return res.status(400).json({ message: "Select a valid High Court folder." });
+      }
       if (new Set(tests.map((test) => test.type)).size !== tests.length) {
         return res.status(400).json({ message: "Only one paper of each High Court type can be added to a folder." });
       }
@@ -1926,7 +1984,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "A Pitman PDF is required when adding the Pitman paper." });
       }
       const result = await storage.createHighCourtTestSetWithTests(
-        { name, dateFor: dateFor || new Date().toISOString().slice(0, 10), isEnabled: true },
+        { name, folderId, dateFor: dateFor || new Date().toISOString().slice(0, 10), isEnabled: true },
         tests.map((t) => ({
           testSetId: 0, // overridden inside transaction
           title: t.title,
@@ -1959,7 +2017,9 @@ export async function registerRoutes(
       }
 
       const { limit, offset } = parseHighCourtPage(req, currentUser.role === "admin" ? 50 : 6);
-      const page = await storage.getHighCourtTestSetsPage(limit + 1, offset, currentUser.role !== "admin");
+      const rawFolderId = req.query.folderId ? Number(req.query.folderId) : undefined;
+      if (rawFolderId !== undefined && !validateId(rawFolderId)) return res.status(400).json({ message: "Invalid folder ID" });
+      const page = await storage.getHighCourtTestSetsPage(limit + 1, offset, currentUser.role !== "admin", rawFolderId);
       const hasMore = page.length > limit;
       const sets = page.slice(0, limit);
 
@@ -2070,6 +2130,7 @@ export async function registerRoutes(
 
       const hcUpdateSetSchema = z.object({
         name: z.string().min(1).optional(),
+        folderId: z.number().int().positive().optional(),
         dateFor: z.string().min(1).optional(),
         isEnabled: z.boolean().optional(),
       });

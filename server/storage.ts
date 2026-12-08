@@ -9,6 +9,7 @@ import {
   galleryImages,
   settings,
   notices,
+  highCourtFolders,
   highCourtTestSets,
   highCourtTests,
   highCourtAttempts,
@@ -36,6 +37,7 @@ import {
   type InsertNotice,
   type HighCourtTestSet,
   type InsertHighCourtTestSet,
+  type HighCourtFolder,
   type HighCourtTest,
   type InsertHighCourtTest,
   type HighCourtAttempt,
@@ -137,15 +139,18 @@ export interface IStorage {
   deleteNotice(id: number): Promise<boolean>;
 
   // High Court methods
+  getHighCourtFolders(): Promise<HighCourtFolder[]>;
+  createHighCourtFolder(name: string): Promise<HighCourtFolder>;
+  updateHighCourtFolder(id: number, name: string): Promise<HighCourtFolder | undefined>;
   createHighCourtTestSetWithTests(set: InsertHighCourtTestSet, tests: InsertHighCourtTest[]): Promise<{ testSet: HighCourtTestSet; tests: HighCourtTest[] }>;
   createHighCourtTest(test: InsertHighCourtTest): Promise<HighCourtTest>;
   getAllHighCourtTestSets(): Promise<HighCourtTestSet[]>;
-  getHighCourtTestSetsPage(limit: number, offset: number, onlyEnabled?: boolean): Promise<HighCourtTestSet[]>;
+  getHighCourtTestSetsPage(limit: number, offset: number, onlyEnabled?: boolean, folderId?: number): Promise<HighCourtTestSet[]>;
   getHighCourtTestSet(id: number): Promise<HighCourtTestSet | undefined>;
   getHighCourtTestsBySet(testSetId: number): Promise<HighCourtTest[]>;
   getHighCourtTestSummariesBySet(testSetId: number): Promise<Array<Pick<HighCourtTest, "id" | "testSetId" | "title" | "type" | "duration" | "createdAt">>>;
   getHighCourtTest(id: number): Promise<HighCourtTest | undefined>;
-  updateHighCourtTestSet(id: number, data: Partial<Pick<HighCourtTestSet, "name" | "isEnabled">>): Promise<HighCourtTestSet | undefined>;
+  updateHighCourtTestSet(id: number, data: Partial<Pick<HighCourtTestSet, "name" | "dateFor" | "isEnabled" | "folderId">>): Promise<HighCourtTestSet | undefined>;
   deleteHighCourtTestSet(id: number): Promise<void>;
   updateHighCourtTest(id: number, data: Partial<Pick<HighCourtTest, "title" | "originalText" | "duration" | "pdfFile">>): Promise<HighCourtTest | undefined>;
   upsertHighCourtAttempt(attempt: InsertHighCourtAttempt): Promise<HighCourtAttempt>;
@@ -862,6 +867,20 @@ export class DatabaseStorage implements IStorage {
 
   // ==================== HIGH COURT METHODS ====================
 
+  async getHighCourtFolders(): Promise<HighCourtFolder[]> {
+    return db.select().from(highCourtFolders).orderBy(asc(highCourtFolders.name));
+  }
+
+  async createHighCourtFolder(name: string): Promise<HighCourtFolder> {
+    const [folder] = await db.insert(highCourtFolders).values({ name }).returning();
+    return folder;
+  }
+
+  async updateHighCourtFolder(id: number, name: string): Promise<HighCourtFolder | undefined> {
+    const [folder] = await db.update(highCourtFolders).set({ name }).where(eq(highCourtFolders.id, id)).returning();
+    return folder || undefined;
+  }
+
   async createHighCourtTestSetWithTests(
     set: InsertHighCourtTestSet,
     tests: InsertHighCourtTest[]
@@ -897,18 +916,21 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(highCourtTestSets.dateFor), desc(highCourtTestSets.createdAt));
   }
 
-  async getHighCourtTestSetsPage(limit: number, offset: number, onlyEnabled = false): Promise<HighCourtTestSet[]> {
-    const condition = onlyEnabled ? eq(highCourtTestSets.isEnabled, true) : undefined;
+  async getHighCourtTestSetsPage(limit: number, offset: number, onlyEnabled = false, folderId?: number): Promise<HighCourtTestSet[]> {
+    const conditions = [
+      onlyEnabled ? eq(highCourtTestSets.isEnabled, true) : undefined,
+      folderId ? eq(highCourtTestSets.folderId, folderId) : undefined,
+    ].filter((condition): condition is NonNullable<typeof condition> => Boolean(condition));
     let query: any = db
       .select()
       .from(highCourtTestSets)
       .orderBy(desc(highCourtTestSets.dateFor), desc(highCourtTestSets.createdAt))
       .limit(limit)
       .offset(offset);
-    if (condition) query = db
+    if (conditions.length) query = db
       .select()
       .from(highCourtTestSets)
-      .where(condition)
+      .where(and(...conditions))
       .orderBy(desc(highCourtTestSets.dateFor), desc(highCourtTestSets.createdAt))
       .limit(limit)
       .offset(offset);
@@ -999,7 +1021,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateHighCourtTestSet(
     id: number,
-    data: Partial<Pick<HighCourtTestSet, "name" | "dateFor" | "isEnabled">>
+    data: Partial<Pick<HighCourtTestSet, "name" | "dateFor" | "isEnabled" | "folderId">>
   ): Promise<HighCourtTestSet | undefined> {
     const [updated] = await db
       .update(highCourtTestSets)

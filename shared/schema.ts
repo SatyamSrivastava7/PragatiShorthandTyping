@@ -262,14 +262,23 @@ export const insertNoticeSchema = createInsertSchema(notices).omit({
 
 // ==================== HIGH COURT TABLES ====================
 
+// First-level folders (for example, Allahabad High Court or Patna High Court).
+export const highCourtFolders = pgTable("high_court_folders", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // High Court Test Sets (exam folders)
 export const highCourtTestSets = pgTable("high_court_test_sets", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  folderId: integer("folder_id").references(() => highCourtFolders.id, { onDelete: "restrict" }),
   dateFor: varchar("date_for", { length: 20 }).notNull().default(sql`CURRENT_DATE`),
   isEnabled: boolean("is_enabled").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
+  folderIdIdx: index("hc_test_sets_folder_id_idx").on(table.folderId),
   isEnabledIdx: index("hc_test_sets_is_enabled_idx").on(table.isEnabled),
   dateForIdx: index("hc_test_sets_date_for_idx").on(table.dateFor),
   createdAtIdx: index("hc_test_sets_created_at_idx").on(table.createdAt),
@@ -319,6 +328,11 @@ export const insertHighCourtTestSetSchema = createInsertSchema(highCourtTestSets
   createdAt: true,
 });
 
+export const insertHighCourtFolderSchema = createInsertSchema(highCourtFolders).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertHighCourtTestSchema = createInsertSchema(highCourtTests).omit({
   id: true,
   createdAt: true,
@@ -337,6 +351,8 @@ export const insertHighCourtAttemptSchema = createInsertSchema(highCourtAttempts
 // High Court Types
 export type HighCourtTestSet = typeof highCourtTestSets.$inferSelect;
 export type InsertHighCourtTestSet = z.infer<typeof insertHighCourtTestSetSchema>;
+export type HighCourtFolder = typeof highCourtFolders.$inferSelect;
+export type InsertHighCourtFolder = z.infer<typeof insertHighCourtFolderSchema>;
 
 export type HighCourtTest = typeof highCourtTests.$inferSelect;
 export type InsertHighCourtTest = z.infer<typeof insertHighCourtTestSchema>;
