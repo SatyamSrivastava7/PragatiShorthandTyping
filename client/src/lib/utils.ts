@@ -94,7 +94,8 @@ export function getResultComparisonText(cleanText?: string | null, formattedText
 
 /** Cumulative typed-word positions where paragraph breaks should appear in result displays. */
 export function getParagraphWordEndsForDisplay(text: string): number[] {
-  const paragraphs = stripHtmlPreserveParagraphs(text || '').split(PARA_TOKEN);
+  const normalizedText = (text || '').replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, PARA_TOKEN);
+  const paragraphs = stripHtmlPreserveParagraphs(normalizedText).split(PARA_TOKEN);
   const wordCounts = paragraphs.map((paragraph) =>
     paragraph.trim().split(/\s+/).filter(Boolean).length
   );
