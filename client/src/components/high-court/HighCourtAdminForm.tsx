@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { CheckCircle2, ClipboardPenLine, FileText, Loader2, Upload, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,30 +36,46 @@ export function PaperFields({
 }) {
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
+  const [selectedPdfName, setSelectedPdfName] = useState<string | null>(null);
+  const pdfReaderRef = useRef<FileReader | null>(null);
   const setReading = (reading: boolean) => {
     setPdfReading(reading);
     onPdfReadingChange?.(reading);
   };
   const uploadPdf = (file: File | undefined) => {
     if (!file) return;
+    if (pdfReaderRef.current?.readyState === FileReader.LOADING) {
+      pdfReaderRef.current.abort();
+    }
+    setSelectedPdfName(file.name);
     setPdfReadError(null);
     setReading(true);
     const reader = new FileReader();
+    pdfReaderRef.current = reader;
     reader.onload = () => {
+      if (pdfReaderRef.current !== reader) return;
       if (typeof reader.result !== "string") {
         setPdfReadError("The selected PDF could not be read. Please choose it again.");
+        pdfReaderRef.current = null;
         setReading(false);
         return;
       }
       onChange({ pdfFile: reader.result, pdfFileName: file.name });
       onPdfLoaded?.(reader.result);
+      pdfReaderRef.current = null;
       setReading(false);
     };
     reader.onerror = () => {
+      if (pdfReaderRef.current !== reader) return;
       setPdfReadError("The selected PDF could not be read. Please choose it again.");
+      pdfReaderRef.current = null;
       setReading(false);
     };
-    reader.onabort = () => setReading(false);
+    reader.onabort = () => {
+      if (pdfReaderRef.current !== reader) return;
+      pdfReaderRef.current = null;
+      setReading(false);
+    };
     reader.readAsDataURL(file);
   };
 
@@ -83,16 +99,26 @@ export function PaperFields({
         {pitman && (
           <div className="space-y-2">
             <Label>Upload PDF File</Label>
-            <Input type="file" accept="application/pdf,.pdf" disabled={pdfReading} onChange={(e) => uploadPdf(e.target.files?.[0])} />
-            {pdfReading && <p className="text-xs text-amber-700">Reading PDF… Save will be available when it finishes.</p>}
-            {pdfReadError && <p role="alert" className="text-xs text-destructive">{pdfReadError}</p>}
-            {paper.pdfFile && (
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <p className="font-medium text-emerald-700">
-                  {paper.pdfFileName ? `${paper.pdfFileName} is ready to upload.` : "PDF attached and ready to upload."}
+            <Input type="file" accept="application/pdf,.pdf" onChange={(e) => uploadPdf(e.target.files?.[0])} />
+            {selectedPdfName && (
+              <div aria-live="polite" className={`text-xs font-medium ${pdfReadError ? "text-destructive" : "text-emerald-700"}`}>
+                <p>
+                  {pdfReading ? `Selected: ${selectedPdfName} — reading…` : pdfReadError ? `Selected: ${selectedPdfName}` : `Selected: ${selectedPdfName} — ready to upload`}
                 </p>
+                {!pdfReading && !pdfReadError && paper.pdfFileName === selectedPdfName && paper.pdfFile && (
+                  <a href={paper.pdfFile} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-purple-700 underline underline-offset-2">
+                    <FileText className="h-3.5 w-3.5" /> View selected PDF
+                  </a>
+                )}
+              </div>
+            )}
+            {pdfReading && <p className="text-xs text-amber-700">Save will be available when it finishes.</p>}
+            {pdfReadError && <p role="alert" className="text-xs text-destructive">{pdfReadError}</p>}
+            {!selectedPdfName && paper.pdfFile && (
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <p className="font-medium text-emerald-700">An existing PDF is attached.</p>
                 <a
-                  href={paper.pdfFileName ? paper.pdfFile : (pdfUrl || paper.pdfFile)}
+                  href={pdfUrl || paper.pdfFile}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-purple-700 underline underline-offset-2 hover:text-purple-900"
