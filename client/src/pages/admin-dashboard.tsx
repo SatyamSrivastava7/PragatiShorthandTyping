@@ -1918,7 +1918,7 @@ export default function AdminDashboard() {
       } else if (type === 'typing') {
         title = 'Typing Test Results Report';
       } else if (type === 'allahabad-hc') {
-        title = 'Allahabad HC Typing Test Results Report';
+        title = 'High Court Typing Test Results Report';
       } else {
         title = 'Test Results Report';
       }
@@ -2365,7 +2365,7 @@ export default function AdminDashboard() {
                   Upload New Test
                 </h2>
                 <p className="text-muted-foreground">
-                  Set up a typing, shorthand, or Allahabad HC assessment
+                  Set up a typing, shorthand, or High Court Typing assessment
                 </p>
               </div>
             </div>
@@ -2480,7 +2480,7 @@ export default function AdminDashboard() {
                           : "text-slate-800",
                       )}
                     >
-                      Allahabad HC Typing Test
+                      High Court Typing Test
                     </h3>
                     <p className="text-sm text-muted-foreground">
                       Typing test with rich text formatting support
@@ -2524,7 +2524,7 @@ export default function AdminDashboard() {
                         ? "Typing Test Details"
                         : contentType === "shorthand"
                           ? "Shorthand Test Details"
-                          : "Allahabad HC Typing Test Details"}
+                          : "High Court Typing Test Details"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-5 sm:p-6">
@@ -2823,7 +2823,7 @@ export default function AdminDashboard() {
                             </div>
                             <div>
                               <CardTitle className="text-lg capitalize">
-                                {type === "allahabad-hc" ? "Allahabad HC" : type} Tests
+                                {type === "allahabad-hc" ? "High Court Typing" : type} Tests
                               </CardTitle>
                               <CardDescription>
                                 {testCount} tests, {activeCount} active
@@ -3613,7 +3613,7 @@ export default function AdminDashboard() {
                         value="allahabad-hc"
                         className="data-[state=active]:bg-red-100 data-[state=active]:text-red-700"
                       >
-                        <Keyboard className="h-4 w-4 mr-2" /> Allahabad HC Results
+                        <Keyboard className="h-4 w-4 mr-2" /> High Court Typing Results
                       </TabsTrigger>
                       <TabsTrigger
                         value="high-court"
@@ -4046,7 +4046,7 @@ export default function AdminDashboard() {
                             ) : (
                               <>
                                 <ChevronDown className="h-4 w-4 mr-2" />
-                                Load More Allahabad HC Results
+                                  Load More High Court Typing Results
                               </>
                             )}
                           </Button>
