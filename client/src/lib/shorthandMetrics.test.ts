@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   calculateShorthandMetrics,
   calculateShorthandResultMetrics,
+  getCommaPeriodSwapDisplay,
   calculateTypingMetrics,
 } from "./utils";
 
@@ -13,8 +14,8 @@ import {
 
 {
   const result = calculateShorthandMetrics("alpha. beta", "alpha, beta", 1);
-  assert.equal(result.mistakes, 0.5, "full-stop-to-comma swap is a half mistake");
-  assert.equal(result.halfMistakes, 0.5);
+  assert.equal(result.mistakes, 1, "comma in place of full stop is a full mistake");
+  assert.equal(result.halfMistakes, 1);
 }
 
 {
@@ -54,6 +55,24 @@ import {
   const result = calculateTypingMetrics("alpha, beta", "alpha. beta", 1, 0);
   assert.equal(result.mistakes, 0.5, "typing comma/full-stop swaps count as half a mistake");
   assert.equal(result.halfMistakes, 0.5);
+}
+
+{
+  const result = calculateTypingMetrics("alpha. beta", "alpha, beta", 1, 0);
+  assert.equal(result.mistakes, 1, "typing comma in place of full stop counts as one mistake");
+  assert.equal(result.halfMistakes, 1);
+}
+
+{
+  assert.deepEqual(
+    getCommaPeriodSwapDisplay("short.", "short,"),
+    { marker: "." },
+    "render expected punctuation only beside the typed word",
+  );
+  assert.deepEqual(
+    getCommaPeriodSwapDisplay("short,", "short."),
+    { marker: "," },
+  );
 }
 
 {

@@ -621,35 +621,35 @@ function getCommaPeriodPunctuationDelta(original: string, typed: string) {
   const typedCommas = count(typed, /,/g);
   const originalPeriods = count(original, /\./g);
   const typedPeriods = count(typed, /\./g);
-  const commaToPeriod = Math.min(
+  let commaToPeriod = Math.min(
     Math.max(0, originalCommas - typedCommas),
     Math.max(0, typedPeriods - originalPeriods),
   );
-  const periodToComma = Math.min(
+  let periodToComma = Math.min(
     Math.max(0, originalPeriods - typedPeriods),
     Math.max(0, typedCommas - originalCommas),
   );
-  let swaps = commaToPeriod + periodToComma;
-
   // If the counts match but punctuation order differs (e.g. ",." vs ". ,"),
-  // each changed comma/period is still a half-weighted substitution.
+  // retain the direction of each comma/full-stop substitution.
   if (
-    swaps === 0 &&
+    commaToPeriod === 0 &&
+    periodToComma === 0 &&
     originalCommas === typedCommas &&
     originalPeriods === typedPeriods
   ) {
     const originalSequence = normalizeEllipsis(original).match(/[,.]/g) || [];
     const typedSequence = normalizeEllipsis(typed).match(/[,.]/g) || [];
     if (originalSequence.length === typedSequence.length) {
-      swaps = originalSequence.reduce(
-        (count, punctuation, index) => count + (punctuation === typedSequence[index] ? 0 : 1),
-        0,
-      );
+      for (let index = 0; index < originalSequence.length; index++) {
+        if (originalSequence[index] === "," && typedSequence[index] === ".") commaToPeriod++;
+        if (originalSequence[index] === "." && typedSequence[index] === ",") periodToComma++;
+      }
     }
   }
 
   return {
-    swaps,
+    commaToPeriod,
+    periodToComma,
     commaDifference: Math.abs(
       (originalCommas - commaToPeriod) - (typedCommas - periodToComma),
     ),
@@ -657,6 +657,33 @@ function getCommaPeriodPunctuationDelta(original: string, typed: string) {
       (originalPeriods - periodToComma) - (typedPeriods - commaToPeriod),
     ),
   };
+}
+
+export function getCommaPeriodSwapDisplay(
+  original: string,
+  typed: string,
+): { marker: string } | null {
+  const cleanOriginal = original.replace(/[,.]/g, "");
+  const cleanTyped = typed.replace(/[,.]/g, "");
+  if (!cleanOriginal || cleanOriginal !== cleanTyped) return null;
+
+  const originalSequence = original.match(/[,.]/g) || [];
+  const typedSequence = typed.match(/[,.]/g) || [];
+  if (originalSequence.length !== typedSequence.length) return null;
+
+  const changedOriginalPunctuation: string[] = [];
+  for (let index = 0; index < originalSequence.length; index++) {
+    if (originalSequence[index] === typedSequence[index]) continue;
+    if (!((originalSequence[index] === "," && typedSequence[index] === ".") ||
+      (originalSequence[index] === "." && typedSequence[index] === ","))) {
+      return null;
+    }
+    changedOriginalPunctuation.push(originalSequence[index]);
+  }
+
+  return changedOriginalPunctuation.length > 0
+    ? { marker: changedOriginalPunctuation.join("") }
+    : null;
 }
 
 // Calculate mistakes using the same alignment as alignWords
@@ -726,9 +753,9 @@ export function calculateAlignedMistakes(
   let mistakes = 0;
   
   const punctuationPenalty = (original: string, typed: string) => {
-    const { swaps, commaDifference, periodDifference } =
+    const { commaToPeriod, periodToComma, commaDifference, periodDifference } =
       getCommaPeriodPunctuationDelta(original, typed);
-    return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
+    return commaToPeriod * 0.5 + periodToComma + commaDifference * 0.25 + periodDifference;
   };
   const isPunctuationOnlyToken = (word: string) =>
     word.replace(/\.\.\./g, "…").replace(/[.,]/g, "").trim() === "";
@@ -827,9 +854,9 @@ export function calculateTypingMistakes(
   
   const normalizeEllipsis = (word: string) => word.replace(/\.\.\./g, "…");
   const punctuationPenalty = (original: string, typed: string) => {
-    const { swaps, commaDifference, periodDifference } =
+    const { commaToPeriod, periodToComma, commaDifference, periodDifference } =
       getCommaPeriodPunctuationDelta(original, typed);
-    return swaps * 0.5 + commaDifference * 0.25 + periodDifference;
+    return commaToPeriod * 0.5 + periodToComma + commaDifference * 0.25 + periodDifference;
   };
   const isStandaloneFullStopToken = (word: string) => {
     const normalized = normalizeEllipsis(word);
@@ -918,13 +945,13 @@ export function calculateTypingMetrics(
     return Number.isInteger(rounded) ? rounded : rounded.toFixed(2);
   };
 
-  // Count comma errors and comma/full-stop swaps in the punctuation metric.
+  // Count weighted comma/full-stop differences in the punctuation metric.
   let halfMistakes = 0;
   for (const item of alignment) {
     if (item.status === "trailing") continue;
-    const { swaps, commaDifference } =
+    const { commaToPeriod, periodToComma, commaDifference } =
       getCommaPeriodPunctuationDelta(item.original, item.typed);
-    halfMistakes += commaDifference + swaps * 0.5;
+    halfMistakes += commaDifference + commaToPeriod * 0.5 + periodToComma;
   }
 
   return {
@@ -1055,9 +1082,9 @@ export function calculateShorthandMetrics(
 
   for (const item of attemptedAlignment) {
     if (item.status === "trailing") continue;
-    const { swaps, commaDifference } =
+    const { commaToPeriod, periodToComma, commaDifference } =
       getCommaPeriodPunctuationDelta(item.original, item.typed);
-    halfMistakes += commaDifference + swaps * 0.5;
+    halfMistakes += commaDifference + commaToPeriod * 0.5 + periodToComma;
   }
 
   return {
@@ -1307,8 +1334,13 @@ export const generateResultPDF = async (result: Result) => {
       if (item.status === 'missing') {
         curWords.push(`<span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span>`);
       } else if (item.status === 'substitution') {
-        const errCss = `${e.wordCss ? e.wordCss + ';' : ''}text-decoration:underline;text-decoration-color:red;color:#dc2626;${PCOLOR}`;
-        curWords.push(`<span style="${errCss}">${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span>`);
+        const punctuationSwap = getCommaPeriodSwapDisplay(item.original, item.typed);
+        if (punctuationSwap) {
+          curWords.push(`<span${e.wordCss ? ` style="${e.wordCss}"` : ''}>${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${punctuationSwap.marker}]</span>`);
+        } else {
+          const errCss = `${e.wordCss ? e.wordCss + ';' : ''}text-decoration:underline;text-decoration-color:red;color:#dc2626;${PCOLOR}`;
+          curWords.push(`<span style="${errCss}">${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span>`);
+        }
       } else if (item.status === 'extra') {
         const errCss = `${e.wordCss ? e.wordCss + ';' : ''}text-decoration:underline;text-decoration-color:red;color:#dc2626;${PCOLOR}`;
         curWords.push(`<span style="${errCss}">${stripHtmlEntities(item.typed)}</span>`);
@@ -1350,7 +1382,12 @@ export const generateResultPDF = async (result: Result) => {
       } else if (item.status === 'missing') {
         typedHtml += `<span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span> `;
       } else if (item.status === 'substitution') {
-        typedHtml += `<span style="text-decoration:underline;text-decoration-color:red;text-decoration-thickness:2px;color:#dc2626;${PCOLOR}">${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span> `;
+        const punctuationSwap = getCommaPeriodSwapDisplay(item.original, item.typed);
+        if (punctuationSwap) {
+          typedHtml += `<span>${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${punctuationSwap.marker}]</span> `;
+        } else {
+          typedHtml += `<span style="text-decoration:underline;text-decoration-color:red;text-decoration-thickness:2px;color:#dc2626;${PCOLOR}">${stripHtmlEntities(item.typed)}</span> <span style="color:#15803d;font-weight:bold;${PCOLOR}">[${stripHtmlEntities(item.original)}]</span> `;
+        }
       } else if (item.status === 'extra') {
         typedHtml += `<span style="text-decoration:underline;text-decoration-color:red;text-decoration-thickness:2px;color:#dc2626;${PCOLOR}">${stripHtmlEntities(item.typed)}</span> `;
       } else {

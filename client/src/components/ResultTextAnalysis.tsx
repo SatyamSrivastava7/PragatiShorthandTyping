@@ -1,4 +1,4 @@
-import { cn, getTypingAlignment, calculateAlignedMistakes, PARA_TOKEN, stripHtmlEntities, stripHtml, type AlignmentEntry } from "@/lib/utils";
+import { cn, getTypingAlignment, calculateAlignedMistakes, getCommaPeriodSwapDisplay, PARA_TOKEN, stripHtmlEntities, stripHtml, type AlignmentEntry } from "@/lib/utils";
 import type { CSSProperties } from "react";
 
 interface ResultTextAnalysisProps {
@@ -350,6 +350,16 @@ export function ResultTextAnalysis({
 
     // Substitution — typed word (red + student style) + correct word (green brackets)
     if (item.status === "substitution") {
+      const punctuationSwap = getCommaPeriodSwapDisplay(item.original, item.typed);
+      if (punctuationSwap) {
+        return (
+          <span key={i} className={wrapClass}>
+            <span style={item.wordStyle} dangerouslySetInnerHTML={{ __html: stripHtmlEntities(item.typed) }} />
+            <span style={{ color: "#16a34a", fontWeight: 600 }}> [{punctuationSwap.marker}]</span>
+          </span>
+        );
+      }
+
       const st = makeStyle(item.wordStyle, true, false);
       return (
         <span key={i} className={wrapClass}>

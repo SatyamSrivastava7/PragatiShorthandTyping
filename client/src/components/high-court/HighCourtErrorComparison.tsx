@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn, getCommaPeriodSwapDisplay } from "@/lib/utils";
 import { cleanHighCourtDisplayText, type HighCourtAlignmentEntry } from "@/lib/highCourt";
 
 export function HighCourtErrorComparison({
@@ -48,6 +48,15 @@ export function HighCourtErrorComparison({
               )}
             >
               {typed}
+            </span>
+          );
+        }
+        const punctuationSwap = getCommaPeriodSwapDisplay(original, typed);
+        if (punctuationSwap) {
+          return (
+            <span key={index} className="mr-1 [overflow-wrap:anywhere]">
+              <span className="text-slate-700">{typed}</span>
+              <span className="ml-1 font-semibold text-emerald-700">[{punctuationSwap.marker}]</span>
             </span>
           );
         }

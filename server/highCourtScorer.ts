@@ -111,22 +111,25 @@ function isStandaloneFullStopDifference(original: string, typed: string): boolea
     originalCounts.commas === typedCounts.commas;
 }
 
-function isCommaPeriodSwapDifference(original: string, typed: string): boolean {
-  if (wordWithoutPunctuation(original) !== wordWithoutPunctuation(typed)) return false;
+function commaPeriodSwapDirections(original: string, typed: string) {
+  if (wordWithoutPunctuation(original) !== wordWithoutPunctuation(typed)) {
+    return { commaToPeriod: false, periodToComma: false };
+  }
   const originalSequence = original.match(/[,.]/g) || [];
   const typedSequence = typed.match(/[,.]/g) || [];
-  if (originalSequence.length !== typedSequence.length) return false;
+  if (originalSequence.length !== typedSequence.length) {
+    return { commaToPeriod: false, periodToComma: false };
+  }
 
-  let swaps = 0;
+  let commaToPeriod = false;
+  let periodToComma = false;
   for (let index = 0; index < originalSequence.length; index++) {
     if (originalSequence[index] === typedSequence[index]) continue;
-    if (!((originalSequence[index] === "," && typedSequence[index] === ".") ||
-      (originalSequence[index] === "." && typedSequence[index] === ","))) {
-      return false;
-    }
-    swaps++;
+    if (originalSequence[index] === "," && typedSequence[index] === ".") commaToPeriod = true;
+    else if (originalSequence[index] === "." && typedSequence[index] === ",") periodToComma = true;
+    else return { commaToPeriod: false, periodToComma: false };
   }
-  return swaps > 0;
+  return { commaToPeriod, periodToComma };
 }
 
 /**
@@ -360,11 +363,14 @@ function classifyEntry(type: HighCourtPaper, entry: RawAlignment, index: number)
   const standaloneFullStopDifference = type === "shorthand" &&
     punctuationDifference &&
     isStandaloneFullStopDifference(entry.original, entry.typed);
+  const swapDirections = punctuationDifference
+    ? commaPeriodSwapDirections(entry.original, entry.typed)
+    : { commaToPeriod: false, periodToComma: false };
   const halfMistake = type === "shorthand" &&
-    (paragraphDifference || (punctuationDifference && !standaloneFullStopDifference));
-  const typingPunctuationSwap = type === "typing" &&
-    punctuationDifference &&
-    isCommaPeriodSwapDifference(entry.original, entry.typed);
+    (paragraphDifference || (punctuationDifference && !standaloneFullStopDifference &&
+      !swapDirections.periodToComma));
+  const typingPunctuationSwap = type === "typing" && swapDirections.commaToPeriod &&
+    !swapDirections.periodToComma;
 
   let reason: string;
   if (paragraphDifference) reason = "paragraph difference";

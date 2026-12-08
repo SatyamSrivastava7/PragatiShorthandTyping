@@ -45,6 +45,13 @@ function alignmentFor(type: "typing" | "pitman" | "shorthand", original: string,
 }
 
 {
+  const result = scoreHighCourtTest("typing", "One. two", "One, two");
+  assert.equal(result.fullMistakes, 1, "typing comma in place of full stop is full-weighted");
+  assert.equal(result.halfMistakes, 0);
+  assert.equal(result.marks, 99.8);
+}
+
+{
   const missing = scoreHighCourtTest("typing", "One. two", "One two");
   assert.equal(missing.fullMistakes, 1, "standalone missing full stop remains full-weighted");
   assert.equal(missing.halfMistakes, 0);
@@ -84,6 +91,13 @@ function alignmentFor(type: "typing" | "pitman" | "shorthand", original: string,
   assert.equal(result.fullMistakes, 0);
   assert.equal(result.halfMistakes, 1, "comma/full-stop swap is half-weighted");
   assert.equal(result.marks, 199.8);
+}
+
+{
+  const result = scoreHighCourtTest("shorthand", "One. two", "One, two");
+  assert.equal(result.fullMistakes, 1, "comma in place of full stop is full-weighted");
+  assert.equal(result.halfMistakes, 0);
+  assert.equal(result.marks, 199.6);
 }
 
 {

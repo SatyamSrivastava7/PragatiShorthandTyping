@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { cleanHighCourtDisplayText, type HighCourtAttempt, type HighCourtGroupedResult } from "@/lib/highCourt";
+import { getCommaPeriodSwapDisplay } from "@/lib/utils";
 
 const safe = (value: unknown) =>
   String(value ?? "")
@@ -34,6 +35,11 @@ function paperPage(
 
     if (entry.status === "match") {
       return `<span>${safe(typed)}</span> `;
+    }
+
+    const punctuationSwap = getCommaPeriodSwapDisplay(original, typed);
+    if (entry.status === "substitution" && punctuationSwap) {
+      return `<span>${safe(typed)}</span> <span class="success">[${safe(punctuationSwap.marker)}]</span> `;
     }
 
     return `<span class="error">${safe(typed || "—")}</span> ${expected} `;
