@@ -39,6 +39,7 @@ export function PaperFields({
   const [pdfReading, setPdfReading] = useState(false);
   const [pdfReadError, setPdfReadError] = useState<string | null>(null);
   const [selectedPdfName, setSelectedPdfName] = useState<string | null>(null);
+  const handledFileRef = useRef<File | null>(null);
   const pdfReaderRef = useRef<FileReader | null>(null);
   const setReading = (reading: boolean) => {
     setPdfReading(reading);
@@ -81,6 +82,12 @@ export function PaperFields({
     };
     reader.readAsDataURL(file);
   };
+  const handlePdfInput = (event: React.SyntheticEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file || handledFileRef.current === file) return;
+    handledFileRef.current = file;
+    uploadPdf(file);
+  };
 
   return (
     <Card className="border-slate-200">
@@ -103,12 +110,14 @@ export function PaperFields({
           <div className="space-y-2">
             <Label>Upload PDF File</Label>
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
-              <Input
+              <input
                 type="file"
                 accept="application/pdf,.pdf"
-                className="max-w-full bg-white file:mr-3 file:rounded file:bg-amber-50 file:px-3 file:py-1.5 file:font-semibold file:text-amber-800"
+                className="block max-w-full rounded-md border border-slate-300 bg-white text-sm file:mr-3 file:rounded file:border-0 file:bg-amber-50 file:px-3 file:py-2 file:font-semibold file:text-amber-800"
                 aria-label="Choose Pitman PDF file"
-                onChange={(event) => uploadPdf(event.currentTarget.files?.[0])}
+                onClick={() => { handledFileRef.current = null; }}
+                onInput={handlePdfInput}
+                onChange={handlePdfInput}
               />
               {!selectedPdfName && !paper.pdfFileName && !paper.pdfFile && <span className="text-sm text-slate-500">No PDF selected</span>}
             </div>
