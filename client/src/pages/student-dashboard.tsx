@@ -329,15 +329,17 @@ export default function StudentDashboard() {
       return await (await import('@/lib/api')).resultsApi.getCounts({ studentId: currentUser?.id });
     },
     enabled: !!currentUser?.id, // Fetch on page load for header display
-    staleTime: 1000 * 60 * 3, // 3 minutes - refetch if older
+    staleTime: 0,
+    refetchOnMount: "always",
     gcTime: 1000 * 60 * 10, // 10 minutes - keep in memory
   });
 
   const highCourtResultsCountQuery = useQuery({
     queryKey: ["high-court", "my-result-count", currentUser?.id],
     queryFn: () => highCourtApi.getMyResultCount(),
-    enabled: activeTab === "results" && !!currentUser?.id,
+    enabled: !!currentUser?.id,
     staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const typingResultsQuery = useInfiniteQuery({
@@ -603,6 +605,8 @@ export default function StudentDashboard() {
   const highCourtTypingResultsCount = resultsCountsQuery.data?.['allahabad-hc'] ?? 0;
   const highCourtResultsCount = highCourtResultsCountQuery.data ?? 0;
   const totalResultsCount = typingResultsCount + shorthandResultsCount + highCourtTypingResultsCount + highCourtResultsCount;
+  const resultsTotalLoading = resultsCountsQuery.isLoading || highCourtResultsCountQuery.isLoading;
+  const resultsTotalError = resultsCountsQuery.isError || highCourtResultsCountQuery.isError;
 
   // Fetch lightweight counts for UI (avoid fetching full lists just for counts)
   const countsQuery = useQuery({
@@ -775,7 +779,9 @@ export default function StudentDashboard() {
             <span className="student-stat-label">High Court</span>
           </div>
           <div className="student-stat student-stat-results">
-            <span className="student-stat-value">{typingResultsCount + shorthandResultsCount}</span>
+            <span className="student-stat-value">
+              {resultsTotalLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading saved results" /> : resultsTotalError ? "—" : totalResultsCount}
+            </span>
             <span className="student-stat-label">Results saved</span>
           </div>
         </div>
@@ -794,7 +800,7 @@ export default function StudentDashboard() {
             data-section="typing_tests"
             className="rounded-lg py-3 px-2 gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white text-gray-700 data-[state=active]:shadow-lg transition-all font-semibold data-[state=inactive]:hover:bg-slate-200"
           >
-            <Keyboard className="h-4 w-4" /> Typing Tests
+            <Keyboard className="h-4 w-4" /> Typing Test
           </TabsTrigger>
           <TabsTrigger
             value="shorthand_tests"
@@ -843,7 +849,7 @@ export default function StudentDashboard() {
                   <Keyboard className="h-6 w-6 text-blue-700" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-xl text-gray-900">Typing Tests</h3>
+                  <h3 className="font-bold text-xl text-gray-900">Typing Test</h3>
                   <p className="text-sm text-gray-600">{countsQuery?.isLoading ? 'Loading...' : `${countsQuery?.data?.typing ?? 0} tests available`}</p>
                 </div>
               </div>
@@ -951,7 +957,7 @@ export default function StudentDashboard() {
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <h4 className="text-sm font-semibold capitalize">
-                      {selectedTypingLanguage} {selectedTypingFolderId !== null ? `- ${((typingFoldersQuery.data?.pages || []) as any[]).reduce((acc: any[], page: any[]) => [...acc, ...page], []).find((f: any) => f.id === selectedTypingFolderId)?.name || 'Folder'}` : '- All Tests'} Typing Tests
+                      {selectedTypingLanguage} {selectedTypingFolderId !== null ? `- ${((typingFoldersQuery.data?.pages || []) as any[]).reduce((acc: any[], page: any[]) => [...acc, ...page], []).find((f: any) => f.id === selectedTypingFolderId)?.name || 'Folder'}` : '- All Tests'} Typing Test
                     </h4>
                   </div>
                   <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -1947,7 +1953,7 @@ export default function StudentDashboard() {
               <div>
                 <h3 className="font-bold text-xl text-gray-900">My Results</h3>
                 <p className="text-sm text-gray-600">
-                  {highCourtResultsCountQuery.isLoading ? "Loading result totals…" : highCourtResultsCountQuery.isError ? "Some result totals are unavailable" : `${totalResultsCount} total results`}
+                  {resultsTotalLoading ? "Loading result totals…" : resultsTotalError ? "Some result totals are unavailable" : `${totalResultsCount} total results`}
                 </p>
               </div>
             </div>
@@ -1959,7 +1965,7 @@ export default function StudentDashboard() {
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-blue-100 font-medium">Typing Tests</p>
+                    <p className="text-sm text-blue-100 font-medium">Typing Test</p>
                     <p className="text-3xl font-bold mt-1">{typingResultsCount}</p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">
@@ -2015,7 +2021,7 @@ export default function StudentDashboard() {
                   <div>
                     <p className="text-sm text-green-100 font-medium">Total Results</p>
                     <p className="text-3xl font-bold mt-1">
-                      {highCourtResultsCountQuery.isLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading total result count" /> : highCourtResultsCountQuery.isError ? "—" : totalResultsCount}
+                      {resultsTotalLoading ? <Loader2 className="h-7 w-7 animate-spin" aria-label="Loading total result count" /> : resultsTotalError ? "—" : totalResultsCount}
                     </p>
                   </div>
                   <div className="p-3 bg-white/20 rounded-xl">
