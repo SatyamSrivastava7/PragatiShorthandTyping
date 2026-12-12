@@ -1548,14 +1548,6 @@ export const generateResultPDF = async (result: Result) => {
         }
       </table>
 
-      ${
-        result.contentType === "shorthand"
-          ? `<h3>Original Test Content</h3>
-             <div class="content-box" style="${contentFont} ${contentLineHeight}">
-               ${renderParaTokensAsBreaks(result.originalText || "")}
-             </div>`
-          : ""
-      }
       <h3>Typed Content (Errors Underlined)</h3>
       <div class="content-box" style="${contentFont} ${contentLineHeight}">
         ${typedHtml}
