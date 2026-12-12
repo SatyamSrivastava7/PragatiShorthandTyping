@@ -22,3 +22,9 @@ Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via
 **Why:** Display HTML and `[[PARA]]` markers can make highlights diverge from the stored score, especially around repeated words.
 
 **How to apply:** Keep shared legacy comparison displays on clean snapshots and preserve the separate High Court server alignment path. For shorthand, paragraph layout in result previews and PDFs is display-only: derive it from the stored formatted original and typed text without changing score inputs or metric calculations. A full stop typed instead of a comma counts 0.5; a comma typed instead of a full stop counts 1; standalone full-stop changes count 1; comma-only scoring stays as before. Update and test the shared metrics, result displays, separate High Court scorer, and `server/scripts/regenerate-results.ts` when changing punctuation rules.
+
+**Rule:** Legacy shorthand paragraph breaks are display-only: persist normalized paragraph markers, render them at editor/view boundaries, and strip even malformed markers before metrics.
+
+**Why:** Paragraph formatting must survive upload, editing, assessment submission, and result display without becoming a word or mistake.
+
+**How to apply:** Keep source and typed display text separate from clean scoring text. Drop empty editor blocks, render safe paragraph HTML, and do not change the shorthand scoring formula when adjusting paragraph presentation.

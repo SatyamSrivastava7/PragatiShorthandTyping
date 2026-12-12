@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { useRoute, Link } from "wouter";
 import { useAuth, useContentById, useResults } from "@/lib/hooks";
-import { calculateTypingMetrics, calculateShorthandMetrics, cn, stripHtmlPreserveParagraphs, replaceNewlinesWithParaToken, PARA_TOKEN, stripHtml, stripHtmlEntities } from "@/lib/utils";
+import { calculateTypingMetrics, calculateShorthandMetrics, cn, stripHtmlPreserveParagraphs, replaceNewlinesWithParaToken, PARA_TOKEN, stripHtml, stripHtmlEntities, removeParaTokens } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -142,11 +142,14 @@ export default function TypingTestPage() {
     let halfMistakes: string | undefined;
 
     // Process typed text based on test type
-    const storedTypedText = testContent.type === 'typing' ? replaceNewlinesWithParaToken(currentTypedText) : currentTypedText;
+    const storedTypedText =
+      testContent.type === 'typing' || testContent.type === 'shorthand'
+        ? replaceNewlinesWithParaToken(currentTypedText)
+        : currentTypedText;
     
     // Strip HTML and PARA_TOKEN from both texts for metrics calculation (clean text = no HTML, no PARA_TOKENS)
-    const cleanTestText = stripHtml(testContent.text).replace(/\[\[PARA\]\]/g, '');
-    const cleanTypedText = stripHtml(storedTypedText).replace(/\[\[PARA\]\]/g, '');
+    const cleanTestText = removeParaTokens(stripHtml(testContent.text));
+    const cleanTypedText = removeParaTokens(stripHtml(storedTypedText));
 
     if (testContent.type === 'typing') {
       metrics = calculateTypingMetrics(cleanTestText, cleanTypedText, testContent.duration, currentBackspaces);

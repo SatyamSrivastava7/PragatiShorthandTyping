@@ -95,7 +95,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
-import { generateResultPDF, stripHtmlPreserveParagraphs, renderParaTokensAsBreaks, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics } from "@/lib/utils";
+import { generateResultPDF, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics, shorthandContentToStoredText, shorthandContentToParagraphHtml } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
@@ -312,7 +312,11 @@ function PreviewDialog({ contentId, title }: { contentId: number; title: string 
                   "rich-content-preview leading-relaxed",
                   fullContent?.language === "hindi" ? "font-mangal" : ""
                 )}
-                dangerouslySetInnerHTML={{ __html: fullContent?.text || "Content not available" }}
+                dangerouslySetInnerHTML={{
+                  __html: fullContent?.type === "shorthand"
+                    ? shorthandContentToParagraphHtml(fullContent.text || "")
+                    : fullContent?.text || "Content not available",
+                }}
               />
             </>
           )}
@@ -1360,7 +1364,7 @@ export default function AdminDashboard() {
 
     try {
       // Process text based on test type:
-      // - shorthand: strip all HTML (plain text only)
+      // - shorthand: store plain text with paragraph markers for display only
       // - typing / allahabad-hc: strip inline CSS styles (keep paragraph structure, remove TipTap bloat)
       const stripInlineStyles = (html: string) =>
         html.replace(/\s*style="([^"]*)"/gi, (_match, styles: string) => {
@@ -1373,7 +1377,7 @@ export default function AdminDashboard() {
         });
       let processedText: string;
       if (contentType === "shorthand") {
-        processedText = stripHtml(textContent);
+        processedText = shorthandContentToStoredText(textContent);
       } else if (contentType === "typing" || contentType === "allahabad-hc") {
         processedText = stripInlineStyles(textContent);
       } else {
@@ -1522,7 +1526,10 @@ export default function AdminDashboard() {
           duration: fullContent.duration.toString(),
           dateFor: fullContent.dateFor,
           language: fullContent.language || 'english',
-          text: fullContent.text,
+          text: fullContent.type === "shorthand"
+            ? shorthandContentToParagraphHtml(fullContent.text)
+            : fullContent.text,
+          type: fullContent.type,
           autoScroll: fullContent.autoScroll ?? true,
           video60wpm: fullContent.video60wpm || null,
           video80wpm: fullContent.video80wpm || null,
@@ -1538,7 +1545,9 @@ export default function AdminDashboard() {
       setEditDuration(fullContent.duration.toString());
       setEditDateFor(fullContent.dateFor);
       setEditLanguage((fullContent.language || 'english') as 'english' | 'hindi');
-      setEditTextContent(fullContent.text);
+      setEditTextContent(fullContent.type === "shorthand"
+        ? shorthandContentToParagraphHtml(fullContent.text)
+        : fullContent.text);
       setEditAutoScroll(fullContent.autoScroll ?? true);
       setEditSelectedTestFolderId(fullContent.folderId || null);
       
@@ -1582,7 +1591,9 @@ export default function AdminDashboard() {
         duration: parseInt(editDuration),
         dateFor: editDateFor,
         language: editLanguage,
-        text: editTextContent,
+        text: editCachedData[editingTestId]?.type === "shorthand"
+          ? shorthandContentToStoredText(editTextContent)
+          : editTextContent,
         autoScroll: editAutoScroll,
       };
 
@@ -1609,7 +1620,10 @@ export default function AdminDashboard() {
           duration: updatedContent.duration.toString(),
           dateFor: updatedContent.dateFor,
           language: updatedContent.language || 'english',
-          text: updatedContent.text,
+          text: editCachedData[editingTestId]?.type === "shorthand"
+            ? editTextContent
+            : updatedContent.text,
+          type: updatedContent.type,
           autoScroll: updatedContent.autoScroll || true,
           video60wpm: updatedContent.video60wpm || null,
           video80wpm: updatedContent.video80wpm || null,
@@ -3950,7 +3964,7 @@ export default function AdminDashboard() {
                                               )}
                                             >
                                               {result.contentType === "shorthand"
-                                                ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: renderParaTokensAsBreaks(result.originalText || "") }} />
+                                                ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: shorthandContentToParagraphHtml(result.originalText || "") }} />
                                                 : result.contentType === "typing" && result.language !== "hindi"
                                                   ? <div
                                                       className="max-w-none"

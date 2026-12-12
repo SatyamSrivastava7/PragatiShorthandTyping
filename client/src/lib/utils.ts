@@ -81,7 +81,7 @@ export function stripHtml(html: string): string {
 // Remove PARA_TOKENs from text
 export function removeParaTokens(text: string): string {
   if (!text) return '';
-  return text.replace(new RegExp(PARA_TOKEN, 'g'), ' ').replace(/\s+/g, ' ').trim();
+  return text.replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export function getResultComparisonText(cleanText?: string | null, formattedText?: string | null): string {
@@ -123,6 +123,37 @@ export function renderParaTokensAsBreaks(text: string): string {
   return /<[a-z][^>]*>/i.test(source)
     ? withTokens
     : withTokens.replace(/\r\n?|\n/g, "<br/><br/>");
+}
+
+/**
+ * Convert shorthand editor content to plain text while preserving paragraph
+ * boundaries as internal tokens. Empty editor blocks are ignored so markers
+ * never leak as visible filler or become scoring input.
+ */
+export function shorthandContentToStoredText(content: string): string {
+  return stripHtmlPreserveParagraphs(content || "")
+    .replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, PARA_TOKEN)
+    .split(PARA_TOKEN)
+    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(` ${PARA_TOKEN} `);
+}
+
+/**
+ * Render stored shorthand text as safe paragraph HTML for previews/editors.
+ * Stored shorthand content is plain text plus internal paragraph tokens.
+ */
+export function shorthandContentToParagraphHtml(content: string): string {
+  const storedText = shorthandContentToStoredText(content);
+  const escapeHtml = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  return storedText
+    .split(PARA_TOKEN)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+    .join("");
 }
 
 // Special characters that can split words (user types them as spaces)
@@ -1147,8 +1178,8 @@ export function calculateShorthandResultMetrics(
   typedText: string,
   timeInMinutes: number,
 ) {
-  const cleanOriginalText = stripHtml(originalText || "").replace(/\[\[PARA\]\]/g, "");
-  const cleanTypedText = stripHtml(typedText || "").replace(/\[\[PARA\]\]/g, "");
+  const cleanOriginalText = removeParaTokens(stripHtml(originalText || ""));
+  const cleanTypedText = removeParaTokens(stripHtml(typedText || ""));
   return calculateShorthandMetrics(cleanOriginalText, cleanTypedText, timeInMinutes);
 }
 

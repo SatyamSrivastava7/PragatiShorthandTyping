@@ -92,7 +92,7 @@ export function stripHtmlEntities(text: string): string {
  */
 export function removeParaTokens(text: string): string {
   if (!text) return '';
-  return text.replace(new RegExp(PARA_TOKEN, 'g'), '').replace(/\s+/g, ' ').trim();
+  return text.replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /**
