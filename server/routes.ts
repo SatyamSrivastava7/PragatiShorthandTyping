@@ -19,7 +19,7 @@ import { z } from "zod";
 import { fromZodError } from "zod-validation-error";
 import { stripHtml, removeParaTokens, countWords } from "./htmlStripper";
 import { scoreHighCourtTest } from "./highCourtScorer";
-import { calculateShorthandResultMetrics } from "../client/src/lib/utils";
+import { calculateShorthandResultMetrics, stripShorthandHtmlForMetrics } from "../client/src/lib/utils";
 
 // Session user type
 declare module "express-session" {
@@ -1043,7 +1043,9 @@ export async function registerRoutes(
       const originalTextWithHtml = contentItem.text;
       
       // 2. Original text WITHOUT HTML (for metrics calculation)
-      const originalTextClean = stripHtml(contentItem.text);
+      const originalTextClean = contentItem.type === "shorthand"
+        ? stripShorthandHtmlForMetrics(contentItem.text)
+        : stripHtml(contentItem.text);
       
       // 3. Typed text as sent by client (with PARA_TOKENs for rendering)
       const typedTextWithPara =

@@ -159,9 +159,12 @@ export function ResultTextAnalysis({
   contentType = "typing",
 }: ResultTextAnalysisProps) {
   const isAllahabadHC = contentType === "allahabad-hc";
-  const shorthandParagraphBreaks = new Set(
-    contentType === "shorthand" ? getParagraphWordEndsForDisplay(typedText) : [],
-  );
+  const shorthandParagraphBreaks = new Map<number, number>();
+  if (contentType === "shorthand") {
+    for (const wordEnd of getParagraphWordEndsForDisplay(typedText)) {
+      shorthandParagraphBreaks.set(wordEnd, (shorthandParagraphBreaks.get(wordEnd) ?? 0) + 1);
+    }
+  }
 
   // ── Parse HTML blocks (Allahabad-HC only) ──────────────────────────────────
   // Each block maps to a <div> in the student's typed HTML. Block structure
@@ -227,20 +230,24 @@ export function ResultTextAnalysis({
   type EnrichedEntry = AlignmentEntry & {
     wordStyle?: CSSProperties;
     insertBreakAfter?: boolean; // render a paragraph gap after this word
+    blankParagraphsAfter?: number;
   };
 
   let seqIdx = 0; // index into allTypedWords
   let shorthandTypedWordIndex = 0;
   const enriched: EnrichedEntry[] = normalizedAlignment.map((item) => {
     let insertBreakAfter = false;
+    let blankParagraphsAfter = 0;
     if (contentType === "shorthand" && item.typed && item.typed !== PARA_TOKEN) {
       shorthandTypedWordIndex++;
-      insertBreakAfter = shorthandParagraphBreaks.has(shorthandTypedWordIndex);
+      const breakCount = shorthandParagraphBreaks.get(shorthandTypedWordIndex) ?? 0;
+      insertBreakAfter = breakCount > 0;
+      blankParagraphsAfter = Math.max(0, breakCount - 1);
     }
 
     // Non-allahabad-hc or no typed word — skip style lookup
     if (!isAllahabadHC || !item.typed || item.typed === PARA_TOKEN) {
-      return { ...item, insertBreakAfter };
+      return { ...item, insertBreakAfter, blankParagraphsAfter };
     }
 
     const info = allTypedWords[seqIdx];
@@ -301,7 +308,7 @@ export function ResultTextAnalysis({
   // ── Group enriched entries into paragraph runs ─────────────────────────────
   // For Allahabad-HC we need per-paragraph divs so text-align works.
   // We do this by splitting enriched entries at insertBreakAfter markers.
-  type ParaRun = { align?: string; entries: EnrichedEntry[] };
+  type ParaRun = { align?: string; entries: EnrichedEntry[]; blank?: boolean };
 
   function buildParaRuns(): ParaRun[] {
     if (!isAllahabadHC && contentType !== "shorthand") return [{ entries: enriched }];
@@ -318,6 +325,9 @@ export function ResultTextAnalysis({
         const align = wordCount > 0 ? getBlockAlign(wordCount - 1) : undefined;
         runs.push({ align, entries: current });
         current = [];
+        for (let blank = 0; blank < (entry.blankParagraphsAfter ?? 0); blank++) {
+          runs.push({ entries: [], blank: true });
+        }
       }
     }
     if (current.length > 0) {
@@ -397,13 +407,15 @@ export function ResultTextAnalysis({
   return (
     <div className={cn("text-sm leading-relaxed text-justify", fontClass)}>
       {paraRuns.map((run, ri) => (
-        <div
-          key={ri}
-          style={run.align ? { textAlign: run.align as CSSProperties["textAlign"] } : undefined}
-          className={ri > 0 ? "mt-3" : undefined}
-        >
-          {run.entries.map((item, ei) => renderEntry(item, ei))}
-        </div>
+        run.blank
+          ? <div key={ri} aria-hidden="true" className="h-5" />
+          : <div
+              key={ri}
+              style={run.align ? { textAlign: run.align as CSSProperties["textAlign"] } : undefined}
+              className={ri > 0 ? "mt-3" : undefined}
+            >
+              {run.entries.map((item, ei) => renderEntry(item, ei))}
+            </div>
       ))}
     </div>
   );

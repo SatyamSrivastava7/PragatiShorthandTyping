@@ -4,14 +4,13 @@ import {
   calculateShorthandResultMetrics,
   getCommaPeriodSwapDisplay,
   calculateTypingMetrics,
-  shorthandContentToStoredText,
-  shorthandContentToParagraphHtml,
-  replaceNewlinesWithParaToken,
+  stripShorthandHtmlForMetrics,
+  replaceShorthandNewlinesWithParaTokens,
   getParagraphWordEndsForDisplay,
 } from "./utils";
 
 {
-  const typedWithParagraph = replaceNewlinesWithParaToken("alpha, beta\ngamma.");
+  const typedWithParagraph = replaceShorthandNewlinesWithParaTokens("alpha, beta\ngamma.");
   assert.equal(typedWithParagraph, "alpha, beta [[PARA]] gamma.");
   assert.deepEqual(
     getParagraphWordEndsForDisplay(typedWithParagraph),
@@ -31,34 +30,45 @@ import {
   assert.equal(paragraphMetrics.words, plainMetrics.words);
   assert.equal(paragraphMetrics.mistakes, plainMetrics.mistakes);
   assert.equal(paragraphMetrics.halfMistakes, plainMetrics.halfMistakes);
+
+  const typedWithBlankParagraph = replaceShorthandNewlinesWithParaTokens("alpha\n\nbeta");
+  assert.equal(
+    typedWithBlankParagraph,
+    "alpha [[PARA]]  [[PARA]] beta",
+    "consecutive Enter presses remain distinct for presentation",
+  );
+  assert.deepEqual(
+    getParagraphWordEndsForDisplay(typedWithBlankParagraph),
+    [1, 1],
+    "result views and PDFs retain blank paragraph spacing",
+  );
+  const blankParagraphMetrics = calculateShorthandResultMetrics(
+    "alpha beta",
+    typedWithBlankParagraph,
+    1,
+  );
+  const noParagraphMetrics = calculateShorthandMetrics("alpha beta", "alpha beta", 1);
+  assert.equal(blankParagraphMetrics.words, noParagraphMetrics.words);
+  assert.equal(blankParagraphMetrics.mistakes, noParagraphMetrics.mistakes);
+  assert.equal(blankParagraphMetrics.halfMistakes, noParagraphMetrics.halfMistakes);
 }
 
 {
-  const stored = shorthandContentToStoredText(
-    "<p>alpha, beta.</p><p></p><p>gamma delta</p>",
+  const formattedHtml =
+    '<p style="text-indent: 2em">for<strong>mality</strong> is correct.</p><p><br></p><p>next paragraph</p>';
+  assert.equal(
+    stripShorthandHtmlForMetrics(formattedHtml),
+    "formality is correct. next paragraph",
+    "inline styling and paragraph spacing do not split words or enter scoring text",
   );
   assert.equal(
-    stored,
-    "alpha, beta. [[PARA]] gamma delta",
-    "shorthand upload preserves non-empty paragraphs and removes empty editor blocks",
+    stripShorthandHtmlForMetrics('<p>first.</p><p style="text-indent: 2em">\tsecond   paragraph.</p>'),
+    "first. second paragraph.",
+    "tabs and repeated indentation whitespace stay out of scoring text",
   );
 
-  const displayHtml = shorthandContentToParagraphHtml(stored);
-  assert.equal(displayHtml, "<p>alpha, beta.</p><p>gamma delta</p>");
-  assert.equal(displayHtml.includes("[[PARA]]"), false, "internal paragraph markers never leak into display HTML");
-  assert.equal(
-    shorthandContentToParagraphHtml("<p><script>alert(1)</script></p><p>safe</p>"),
-    "<p>alert(1)</p><p>safe</p>",
-    "paragraph rendering escapes/removes markup rather than injecting editor HTML",
-  );
-}
-
-{
-  const sourceWithParagraphs = shorthandContentToStoredText(
-    "<p>alpha, beta</p><p>gamma.</p>",
-  );
   const withParagraphs = calculateShorthandResultMetrics(
-    sourceWithParagraphs,
+    "<p>alpha, beta</p><p style='text-indent:2em'>gamma.</p>",
     "alpha. beta gamma.",
     1,
   );

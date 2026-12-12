@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { useRoute, Link } from "wouter";
 import { useAuth, useContentById, useResults } from "@/lib/hooks";
-import { calculateTypingMetrics, calculateShorthandMetrics, cn, stripHtmlPreserveParagraphs, replaceNewlinesWithParaToken, PARA_TOKEN, stripHtml, stripHtmlEntities, removeParaTokens } from "@/lib/utils";
+import { calculateTypingMetrics, calculateShorthandMetrics, cn, stripHtmlPreserveParagraphs, replaceNewlinesWithParaToken, replaceShorthandNewlinesWithParaTokens, PARA_TOKEN, stripHtml, stripHtmlEntities, removeParaTokens, stripShorthandHtmlForMetrics } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,13 +143,19 @@ export default function TypingTestPage() {
 
     // Process typed text based on test type
     const storedTypedText =
-      testContent.type === 'typing' || testContent.type === 'shorthand'
+      testContent.type === 'typing'
         ? replaceNewlinesWithParaToken(currentTypedText)
-        : currentTypedText;
+        : testContent.type === 'shorthand'
+          ? replaceShorthandNewlinesWithParaTokens(currentTypedText)
+          : currentTypedText;
     
     // Strip HTML and PARA_TOKEN from both texts for metrics calculation (clean text = no HTML, no PARA_TOKENS)
-    const cleanTestText = removeParaTokens(stripHtml(testContent.text));
-    const cleanTypedText = removeParaTokens(stripHtml(storedTypedText));
+    const cleanTestText = testContent.type === "shorthand"
+      ? stripShorthandHtmlForMetrics(testContent.text)
+      : removeParaTokens(stripHtml(testContent.text));
+    const cleanTypedText = testContent.type === "shorthand"
+      ? stripShorthandHtmlForMetrics(storedTypedText)
+      : removeParaTokens(stripHtml(storedTypedText));
 
     if (testContent.type === 'typing') {
       metrics = calculateTypingMetrics(cleanTestText, cleanTypedText, testContent.duration, currentBackspaces);

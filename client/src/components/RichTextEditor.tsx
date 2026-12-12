@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, stripShorthandHtmlForMetrics } from "@/lib/utils";
 
 interface RichTextEditorProps {
   value: string;
@@ -39,6 +39,8 @@ interface RichTextEditorProps {
   disabled?: boolean;
   spellCheck?: boolean;
   editorId?: string;
+  insertTabOnTab?: boolean;
+  persistEditorStyles?: boolean;
 }
 
 export function RichTextEditor({
@@ -57,6 +59,8 @@ export function RichTextEditor({
   disabled = false,
   spellCheck,
   editorId,
+  insertTabOnTab = false,
+  persistEditorStyles = false,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedSelectionRef = useRef<Range | null>(null);
@@ -90,11 +94,24 @@ export function RichTextEditor({
   // with React's batched re-renders that wiped the caret on every keystroke).
   useEffect(() => {
     if (editorRef.current && !isEditingRef.current) {
-      if (editorRef.current.innerHTML !== (value || "")) {
-        editorRef.current.innerHTML = value || "";
+      let editorHtml = value || "";
+      if (persistEditorStyles && editorHtml) {
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = editorHtml;
+        const persistedRoot = wrapper.firstElementChild as HTMLElement | null;
+        if (persistedRoot?.dataset.shorthandEditorRoot === "true") {
+          const storedFontSize = persistedRoot.style.fontSize;
+          const storedLineSpacing = persistedRoot.style.lineHeight;
+          if (storedFontSize) setFontSize(storedFontSize.replace(/px$/, ""));
+          if (storedLineSpacing) setLineSpacing(storedLineSpacing);
+          editorHtml = persistedRoot.innerHTML;
+        }
+      }
+      if (editorRef.current.innerHTML !== editorHtml) {
+        editorRef.current.innerHTML = editorHtml;
       }
     }
-  }, [value]);
+  }, [value, persistEditorStyles]);
 
   const updateActiveFormats = () => {
     // Only query when our editor actually owns the selection — otherwise we'd
@@ -164,10 +181,16 @@ export function RichTextEditor({
     rememberSelection();
   };
 
-  const syncEditorValue = () => {
+  const syncEditorValue = (styleOverride?: { fontSize?: string; lineSpacing?: string }) => {
     if (!editorRef.current) return;
     isEditingRef.current = true;
-    onChange(editorRef.current.innerHTML);
+    const innerHtml = editorRef.current.innerHTML;
+    const serializedFontSize = styleOverride?.fontSize ?? fontSize;
+    const serializedLineSpacing = styleOverride?.lineSpacing ?? lineSpacing;
+    const valueToSave = persistEditorStyles
+      ? `<div data-shorthand-editor-root="true" style="font-size:${serializedFontSize}px;line-height:${serializedLineSpacing}">${innerHtml}</div>`
+      : innerHtml;
+    onChange(valueToSave);
     queueMicrotask(() => {
       isEditingRef.current = false;
     });
@@ -197,7 +220,12 @@ export function RichTextEditor({
       customOnKeyDown(e);
       if (e.defaultPrevented) return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "z") {
+    if (insertTabOnTab && e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      document.execCommand("insertText", false, "\t");
+      syncEditorValue();
+      rememberSelection();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "z") {
       e.preventDefault();
       document.execCommand("undo");
       syncEditorValue();
@@ -230,13 +258,8 @@ export function RichTextEditor({
       editorRef.current.querySelectorAll<HTMLElement>("*").forEach((el) => {
         el.style.fontSize = "";
       });
-      // Sync the updated innerHTML back to parent state so PARA tokens and all
-      // other content are preserved correctly. Without this call the parent's
-      // state (textContent / typedText) would be permanently stale after a
-      // font-size change, causing wrong content to be submitted/uploaded.
-      isEditingRef.current = true;
-      onChange(editorRef.current.innerHTML);
-      queueMicrotask(() => { isEditingRef.current = false; });
+      // Persist both the editor content and the selected root font size.
+      syncEditorValue({ fontSize: newSize });
     }
   };
 
@@ -248,9 +271,7 @@ export function RichTextEditor({
         el.style.lineHeight = "";
       });
       // Keep parent state in sync (same reason as handleFontSizeChange above).
-      isEditingRef.current = true;
-      onChange(editorRef.current.innerHTML);
-      queueMicrotask(() => { isEditingRef.current = false; });
+      syncEditorValue({ lineSpacing: newSpacing });
     }
   };
 
@@ -391,7 +412,7 @@ export function RichTextEditor({
         onPaste={handlePaste}
         onBlur={() => {
           if (editorRef.current) {
-            onChange(editorRef.current.innerHTML);
+            syncEditorValue();
           }
         }}
         onMouseUp={() => {
@@ -408,6 +429,7 @@ export function RichTextEditor({
         suppressContentEditableWarning
         className={cn(
           "rich-editor-content",
+          insertTabOnTab && "shorthand-rich-content rich-content-preview",
           fillHeight
             ? "flex-1 min-h-0 p-4 bg-white dark:bg-zinc-900 focus:outline-none overflow-y-auto overflow-x-hidden"
             : "min-h-[200px] p-4 border-2 rounded-b-md bg-white dark:bg-zinc-900 focus:outline-none focus:border-primary/50 overflow-y-auto overflow-x-hidden",
@@ -419,12 +441,7 @@ export function RichTextEditor({
 
       {/* Word Count */}
       {showWordCount && (() => {
-        const clean = value
-          .replace(/<[^>]*>/g, " ")        // strip HTML tags → space
-          .replace(/\[\[PARA\]\]/g, " ")    // strip para tokens → space
-          .replace(/&[a-z]+;|&#\d+;/gi, " ") // strip HTML entities (&nbsp; etc.)
-          .replace(/\s+/g, " ")             // collapse whitespace
-          .trim();
+        const clean = stripShorthandHtmlForMetrics(value);
         const words = clean ? clean.split(" ").filter(Boolean).length : 0;
         const chars = clean.replace(/\s/g, "").length;
         return (

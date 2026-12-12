@@ -48,6 +48,20 @@ export function replaceNewlinesWithParaToken(text: string): string {
   return s;
 }
 
+/**
+ * Save shorthand input paragraph boundaries one-for-one. Repeated Enter keys
+ * represent blank paragraphs for display, but the scoring cleanup removes all
+ * markers and collapses whitespace as before.
+ */
+export function replaceShorthandNewlinesWithParaTokens(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((paragraph) => paragraph.replace(/[ \t]+/g, ' ').trim())
+    .join(` ${PARA_TOKEN} `);
+}
+
 // Strip HTML entities like &nbsp; and other common entities before comparison/display
 export function stripHtmlEntities(text: string): string {
   if (!text) return '';
@@ -76,6 +90,26 @@ export function stripHtml(html: string): string {
   // <span>, so "word</span>," becomes "word ," after stripping.
   s = s.replace(/\s+([,।॥.;:!?)\]])/g, '$1');
   return s;
+}
+
+/**
+ * Extract shorthand source text for scoring without letting inline formatting
+ * split a word. Block boundaries become whitespace; inline tags are removed
+ * without adding whitespace, so styled fragments of one word stay one word.
+ */
+export function stripShorthandHtmlForMetrics(html: string): string {
+  if (!html) return '';
+  let text = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|noscript|iframe|object)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<\s*br\b[^>]*\/?\s*>/gi, ' ')
+    .replace(/<\s*\/?\s*(?:p|div|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|table)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#(?:160|x0*a0);/gi, ' ');
+  text = stripHtmlEntities(text);
+  return removeParaTokens(text)
+    .replace(/\s+([,।॥.;:!?)\]])/g, '$1')
+    .trim();
 }
 
 // Remove PARA_TOKENs from text
@@ -107,8 +141,7 @@ export function getParagraphWordEndsForDisplay(text: string): number[] {
     cumulativeWords += wordCounts[index];
     if (
       cumulativeWords > 0 &&
-      cumulativeWords < totalWords &&
-      breakPositions[breakPositions.length - 1] !== cumulativeWords
+      cumulativeWords < totalWords
     ) {
       breakPositions.push(cumulativeWords);
     }
@@ -123,37 +156,6 @@ export function renderParaTokensAsBreaks(text: string): string {
   return /<[a-z][^>]*>/i.test(source)
     ? withTokens
     : withTokens.replace(/\r\n?|\n/g, "<br/><br/>");
-}
-
-/**
- * Convert shorthand editor content to plain text while preserving paragraph
- * boundaries as internal tokens. Empty editor blocks are ignored so markers
- * never leak as visible filler or become scoring input.
- */
-export function shorthandContentToStoredText(content: string): string {
-  return stripHtmlPreserveParagraphs(content || "")
-    .replace(/\[\[PARA?\]?\]?|\[\[PAR\]?/g, PARA_TOKEN)
-    .split(PARA_TOKEN)
-    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join(` ${PARA_TOKEN} `);
-}
-
-/**
- * Render stored shorthand text as safe paragraph HTML for previews/editors.
- * Stored shorthand content is plain text plus internal paragraph tokens.
- */
-export function shorthandContentToParagraphHtml(content: string): string {
-  const storedText = shorthandContentToStoredText(content);
-  const escapeHtml = (text: string) =>
-    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-  return storedText
-    .split(PARA_TOKEN)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-    .join("");
 }
 
 // Special characters that can split words (user types them as spaces)
@@ -1178,8 +1180,8 @@ export function calculateShorthandResultMetrics(
   typedText: string,
   timeInMinutes: number,
 ) {
-  const cleanOriginalText = removeParaTokens(stripHtml(originalText || ""));
-  const cleanTypedText = removeParaTokens(stripHtml(typedText || ""));
+  const cleanOriginalText = stripShorthandHtmlForMetrics(originalText || "");
+  const cleanTypedText = stripShorthandHtmlForMetrics(typedText || "");
   return calculateShorthandMetrics(cleanOriginalText, cleanTypedText, timeInMinutes);
 }
 
@@ -1422,11 +1424,12 @@ export const generateResultPDF = async (result: Result) => {
   } else {
     // ── Typing / Shorthand: paragraph-token aware rendering ───────────────────
     const paraStyle = 'style="text-align:justify;text-justify:inter-word;margin:0 0 8px 0;"';
-    const shorthandParagraphBreaks = new Set(
-      result.contentType === "shorthand"
-        ? getParagraphWordEndsForDisplay(result.typedText || "")
-        : [],
-    );
+    const shorthandParagraphBreaks = new Map<number, number>();
+    if (result.contentType === "shorthand") {
+      for (const wordEnd of getParagraphWordEndsForDisplay(result.typedText || "")) {
+        shorthandParagraphBreaks.set(wordEnd, (shorthandParagraphBreaks.get(wordEnd) ?? 0) + 1);
+      }
+    }
     let shorthandTypedWordIndex = 0;
     typedHtml = `<p ${paraStyle}>`;
 
@@ -1468,8 +1471,12 @@ export const generateResultPDF = async (result: Result) => {
 
       if (result.contentType === "shorthand" && item.typed && item.typed !== PARA_TOKEN) {
         shorthandTypedWordIndex++;
-        if (shorthandParagraphBreaks.has(shorthandTypedWordIndex)) {
+        const breakCount = shorthandParagraphBreaks.get(shorthandTypedWordIndex) ?? 0;
+        if (breakCount > 0) {
           typedHtml += `</p><p ${paraStyle}>`;
+          for (let blank = 1; blank < breakCount; blank++) {
+            typedHtml += `&nbsp;</p><p ${paraStyle}>`;
+          }
         }
       }
     }
@@ -1543,7 +1550,7 @@ export const generateResultPDF = async (result: Result) => {
           <th>Metric</th><th>Value</th><th>Metric</th><th>Value</th>
         </tr>
         <tr>
-          <td>Total Original Words</td><td>${stripHtml(result.originalText || '').trim().split(/\s+/).filter((w: string) => w).length}</td>
+          <td>Total Original Words</td><td>${totalOriginalWords}</td>
           <td>Total Words Typed</td><td>${result.words}</td>
         </tr>
         <tr>

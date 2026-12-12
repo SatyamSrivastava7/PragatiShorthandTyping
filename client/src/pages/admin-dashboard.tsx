@@ -95,8 +95,9 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
-import { generateResultPDF, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics, shorthandContentToStoredText, shorthandContentToParagraphHtml } from "@/lib/utils";
+import { generateResultPDF, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics, stripShorthandHtmlForMetrics } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { sanitizeShorthandContentHtml } from "@/lib/shorthandContent";
 import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
 import { FolderSelector } from "@/components/FolderSelector";
@@ -310,11 +311,12 @@ function PreviewDialog({ contentId, title }: { contentId: number; title: string 
               <div 
                 className={cn(
                   "rich-content-preview leading-relaxed",
+          fullContent?.type === "shorthand" && "shorthand-rich-content",
                   fullContent?.language === "hindi" ? "font-mangal" : ""
                 )}
                 dangerouslySetInnerHTML={{
                   __html: fullContent?.type === "shorthand"
-                    ? shorthandContentToParagraphHtml(fullContent.text || "")
+                    ? sanitizeShorthandContentHtml(fullContent.text)
                     : fullContent?.text || "Content not available",
                 }}
               />
@@ -569,6 +571,8 @@ function EditTestModalComponent({
             placeholder="Edit the text content here..."
             fontClass={editLanguage === "hindi" ? "font-mangal" : ""}
             showWordCount={true}
+            insertTabOnTab={content.find((item) => item.id === testId)?.type === "shorthand"}
+            persistEditorStyles={content.find((item) => item.id === testId)?.type === "shorthand"}
           />
 
           <div className="flex justify-end gap-3 pt-4 border-t">
@@ -1364,7 +1368,7 @@ export default function AdminDashboard() {
 
     try {
       // Process text based on test type:
-      // - shorthand: store plain text with paragraph markers for display only
+      // - shorthand: retain sanitized rich HTML for display; scoring strips formatting separately
       // - typing / allahabad-hc: strip inline CSS styles (keep paragraph structure, remove TipTap bloat)
       const stripInlineStyles = (html: string) =>
         html.replace(/\s*style="([^"]*)"/gi, (_match, styles: string) => {
@@ -1377,7 +1381,7 @@ export default function AdminDashboard() {
         });
       let processedText: string;
       if (contentType === "shorthand") {
-        processedText = shorthandContentToStoredText(textContent);
+        processedText = sanitizeShorthandContentHtml(textContent);
       } else if (contentType === "typing" || contentType === "allahabad-hc") {
         processedText = stripInlineStyles(textContent);
       } else {
@@ -1527,7 +1531,7 @@ export default function AdminDashboard() {
           dateFor: fullContent.dateFor,
           language: fullContent.language || 'english',
           text: fullContent.type === "shorthand"
-            ? shorthandContentToParagraphHtml(fullContent.text)
+            ? sanitizeShorthandContentHtml(fullContent.text)
             : fullContent.text,
           type: fullContent.type,
           autoScroll: fullContent.autoScroll ?? true,
@@ -1546,7 +1550,7 @@ export default function AdminDashboard() {
       setEditDateFor(fullContent.dateFor);
       setEditLanguage((fullContent.language || 'english') as 'english' | 'hindi');
       setEditTextContent(fullContent.type === "shorthand"
-        ? shorthandContentToParagraphHtml(fullContent.text)
+        ? sanitizeShorthandContentHtml(fullContent.text)
         : fullContent.text);
       setEditAutoScroll(fullContent.autoScroll ?? true);
       setEditSelectedTestFolderId(fullContent.folderId || null);
@@ -1592,7 +1596,7 @@ export default function AdminDashboard() {
         dateFor: editDateFor,
         language: editLanguage,
         text: editCachedData[editingTestId]?.type === "shorthand"
-          ? shorthandContentToStoredText(editTextContent)
+          ? sanitizeShorthandContentHtml(editTextContent)
           : editTextContent,
         autoScroll: editAutoScroll,
       };
@@ -1621,7 +1625,7 @@ export default function AdminDashboard() {
           dateFor: updatedContent.dateFor,
           language: updatedContent.language || 'english',
           text: editCachedData[editingTestId]?.type === "shorthand"
-            ? editTextContent
+            ? sanitizeShorthandContentHtml(editTextContent)
             : updatedContent.text,
           type: updatedContent.type,
           autoScroll: updatedContent.autoScroll || true,
@@ -1908,7 +1912,7 @@ export default function AdminDashboard() {
             originalWords = shorthandMetrics.fullOriginalWords;
           } else if (r.originalText) {
             if (type === 'shorthand') {
-              originalWords = (r.originalText || '').trim().split(/\s+/).filter((w: string) => w).length;
+              originalWords = stripShorthandHtmlForMetrics(r.originalText || '').split(/\s+/).filter(Boolean).length;
             } else {
               originalWords = stripHtmlPreserveParagraphs(r.originalText || '').trim().split(/\s+/).filter((w: string) => w && w !== PARA_TOKEN).length;
             }
@@ -1964,7 +1968,7 @@ export default function AdminDashboard() {
           const mistakes = shorthandMetrics?.mistakes ?? (Number(result.mistakes) || 0);
           const originalWordsNum = shorthandMetrics?.fullOriginalWords
             ?? (result.originalText
-              ? stripHtmlPreserveParagraphs(result.originalText || '').split(/\s+/).filter((w: string) => w && w !== PARA_TOKEN).length
+              ? stripShorthandHtmlForMetrics(result.originalText).split(/\s+/).filter(Boolean).length
               : 0);
           const originalWords = originalWordsNum > 0 ? originalWordsNum : 'N/A';
           const mistakePercentage = originalWordsNum > 0 ? ((mistakes / originalWordsNum) * 100).toFixed(2) : 'N/A';
@@ -2713,6 +2717,8 @@ export default function AdminDashboard() {
                     placeholder="Paste the text content here..."
                     fontClass={language === "hindi" ? "font-mangal" : ""}
                     showWordCount={true}
+                    insertTabOnTab={contentType === "shorthand"}
+                    persistEditorStyles={contentType === "shorthand"}
                   />
 
                   <div className="flex justify-end pt-4 border-t">
@@ -3964,7 +3970,7 @@ export default function AdminDashboard() {
                                               )}
                                             >
                                               {result.contentType === "shorthand"
-                                                ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: shorthandContentToParagraphHtml(result.originalText || "") }} />
+                                                ? <div className="rich-content-preview shorthand-rich-content max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeShorthandContentHtml(result.originalText) }} />
                                                 : result.contentType === "typing" && result.language !== "hindi"
                                                   ? <div
                                                       className="max-w-none"

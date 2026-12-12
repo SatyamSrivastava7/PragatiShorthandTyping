@@ -6,7 +6,8 @@ import {
   useLatestTestFolders,
 } from "@/lib/hooks";
 import { usersApi } from "@/lib/api";
-import { cn, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, shorthandContentToParagraphHtml } from "@/lib/utils";
+import { cn, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation } from "@/lib/utils";
+import { sanitizeShorthandContentHtml } from "@/lib/shorthandContent";
 import type { Result } from "@shared/schema";
 import { generateResultPDF } from "@/lib/utils";
 import {
@@ -2216,7 +2217,7 @@ export default function StudentDashboard() {
                                           className={cn("text-sm whitespace-pre-wrap", (result.language as 'english' | 'hindi' | undefined) === 'hindi' ? "font-mangal" : "font-times")}
                                         >
                                           {result.contentType === "shorthand"
-                                            ? <div className="max-w-none" dangerouslySetInnerHTML={{ __html: shorthandContentToParagraphHtml(result.originalText || "") }} />
+                                            ? <div className="rich-content-preview shorthand-rich-content max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeShorthandContentHtml(result.originalText) }} />
                                             : <div dangerouslySetInnerHTML={{ __html: result.originalText || "" }} />
                                           }
                                         </div>
