@@ -28,3 +28,9 @@ Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via
 **Why:** Admin formatting must survive upload, editing, assessment, and result views without adding words or mistakes.
 
 **How to apply:** Keep formatted source separate from clean scoring snapshots. Preserve each shorthand Enter as a display break, including repeated blank paragraphs; remove all markers before metrics. Sanitize rich HTML before rendering and do not change scoring rules to adjust presentation.
+
+**Rule:** New or edited shorthand source defaults to justified alignment unless the admin has set a different alignment.
+
+**Why:** The user specified justified as the fallback while requiring manually chosen alignment to remain authoritative.
+
+**How to apply:** Store the fallback on the shorthand editor root and preserve block-level alignment styles through upload and edit sanitization.

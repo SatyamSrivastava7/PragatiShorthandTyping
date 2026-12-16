@@ -97,7 +97,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { generateResultPDF, stripHtmlPreserveParagraphs, PARA_TOKEN, stripHtml, calculateDaysLeftForDeactivation, calculateShorthandResultMetrics, stripShorthandHtmlForMetrics } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import { sanitizeShorthandContentHtml } from "@/lib/shorthandContent";
+import { sanitizeShorthandContentHtml, withDefaultShorthandAlignment } from "@/lib/shorthandContent";
 import { ResultTextAnalysis } from "@/components/ResultTextAnalysis";
 import { ShorthandResultMetrics } from "@/components/ShorthandResultMetrics";
 import { FolderSelector } from "@/components/FolderSelector";
@@ -573,6 +573,7 @@ function EditTestModalComponent({
             showWordCount={true}
             insertTabOnTab={content.find((item) => item.id === testId)?.type === "shorthand"}
             persistEditorStyles={content.find((item) => item.id === testId)?.type === "shorthand"}
+            defaultTextAlignment={content.find((item) => item.id === testId)?.type === "shorthand" ? "justify" : undefined}
           />
 
           <div className="flex justify-end gap-3 pt-4 border-t">
@@ -1381,7 +1382,7 @@ export default function AdminDashboard() {
         });
       let processedText: string;
       if (contentType === "shorthand") {
-        processedText = sanitizeShorthandContentHtml(textContent);
+        processedText = sanitizeShorthandContentHtml(withDefaultShorthandAlignment(textContent));
       } else if (contentType === "typing" || contentType === "allahabad-hc") {
         processedText = stripInlineStyles(textContent);
       } else {
@@ -1498,7 +1499,9 @@ export default function AdminDashboard() {
       setEditDuration(cachedData.duration);
       setEditDateFor(cachedData.dateFor);
       setEditLanguage(cachedData.language);
-      setEditTextContent(cachedData.text);
+      setEditTextContent(cachedData.type === "shorthand"
+        ? sanitizeShorthandContentHtml(withDefaultShorthandAlignment(cachedData.text))
+        : cachedData.text);
       setEditAutoScroll(cachedData.autoScroll);
       setEditSelectedTestFolderId(cachedData.folderId || null);
       setEditVideo60wpmLink(cachedData.video60wpm || "");
@@ -1531,7 +1534,7 @@ export default function AdminDashboard() {
           dateFor: fullContent.dateFor,
           language: fullContent.language || 'english',
           text: fullContent.type === "shorthand"
-            ? sanitizeShorthandContentHtml(fullContent.text)
+            ? sanitizeShorthandContentHtml(withDefaultShorthandAlignment(fullContent.text))
             : fullContent.text,
           type: fullContent.type,
           autoScroll: fullContent.autoScroll ?? true,
@@ -1550,7 +1553,7 @@ export default function AdminDashboard() {
       setEditDateFor(fullContent.dateFor);
       setEditLanguage((fullContent.language || 'english') as 'english' | 'hindi');
       setEditTextContent(fullContent.type === "shorthand"
-        ? sanitizeShorthandContentHtml(fullContent.text)
+        ? sanitizeShorthandContentHtml(withDefaultShorthandAlignment(fullContent.text))
         : fullContent.text);
       setEditAutoScroll(fullContent.autoScroll ?? true);
       setEditSelectedTestFolderId(fullContent.folderId || null);
@@ -1596,7 +1599,7 @@ export default function AdminDashboard() {
         dateFor: editDateFor,
         language: editLanguage,
         text: editCachedData[editingTestId]?.type === "shorthand"
-          ? sanitizeShorthandContentHtml(editTextContent)
+          ? sanitizeShorthandContentHtml(withDefaultShorthandAlignment(editTextContent))
           : editTextContent,
         autoScroll: editAutoScroll,
       };
@@ -1625,7 +1628,7 @@ export default function AdminDashboard() {
           dateFor: updatedContent.dateFor,
           language: updatedContent.language || 'english',
           text: editCachedData[editingTestId]?.type === "shorthand"
-            ? sanitizeShorthandContentHtml(editTextContent)
+            ? sanitizeShorthandContentHtml(withDefaultShorthandAlignment(editTextContent))
             : updatedContent.text,
           type: updatedContent.type,
           autoScroll: updatedContent.autoScroll || true,
@@ -2719,6 +2722,7 @@ export default function AdminDashboard() {
                     showWordCount={true}
                     insertTabOnTab={contentType === "shorthand"}
                     persistEditorStyles={contentType === "shorthand"}
+                    defaultTextAlignment={contentType === "shorthand" ? "justify" : undefined}
                   />
 
                   <div className="flex justify-end pt-4 border-t">

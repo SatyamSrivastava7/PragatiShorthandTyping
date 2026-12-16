@@ -41,6 +41,7 @@ interface RichTextEditorProps {
   editorId?: string;
   insertTabOnTab?: boolean;
   persistEditorStyles?: boolean;
+  defaultTextAlignment?: "left" | "center" | "right" | "justify";
 }
 
 export function RichTextEditor({
@@ -61,6 +62,7 @@ export function RichTextEditor({
   editorId,
   insertTabOnTab = false,
   persistEditorStyles = false,
+  defaultTextAlignment,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedSelectionRef = useRef<Range | null>(null);
@@ -95,6 +97,7 @@ export function RichTextEditor({
   useEffect(() => {
     if (editorRef.current && !isEditingRef.current) {
       let editorHtml = value || "";
+      let persistedTextAlignment = "";
       if (persistEditorStyles && editorHtml) {
         const wrapper = document.createElement("div");
         wrapper.innerHTML = editorHtml;
@@ -102,6 +105,7 @@ export function RichTextEditor({
         if (persistedRoot?.dataset.shorthandEditorRoot === "true") {
           const storedFontSize = persistedRoot.style.fontSize;
           const storedLineSpacing = persistedRoot.style.lineHeight;
+          persistedTextAlignment = persistedRoot.style.textAlign;
           if (storedFontSize) setFontSize(storedFontSize.replace(/px$/, ""));
           if (storedLineSpacing) setLineSpacing(storedLineSpacing);
           editorHtml = persistedRoot.innerHTML;
@@ -110,8 +114,9 @@ export function RichTextEditor({
       if (editorRef.current.innerHTML !== editorHtml) {
         editorRef.current.innerHTML = editorHtml;
       }
+      editorRef.current.style.textAlign = persistedTextAlignment || defaultTextAlignment || "";
     }
-  }, [value, persistEditorStyles]);
+  }, [value, persistEditorStyles, defaultTextAlignment]);
 
   const updateActiveFormats = () => {
     // Only query when our editor actually owns the selection — otherwise we'd
@@ -121,14 +126,20 @@ export function RichTextEditor({
     const inEditor =
       sel && sel.rangeCount > 0 && editorRef.current.contains(sel.anchorNode);
     if (!inEditor && document.activeElement !== editorRef.current) return;
+    const anchorElement = sel?.anchorNode instanceof HTMLElement
+      ? sel.anchorNode
+      : sel?.anchorNode?.parentElement;
+    const currentAlignment = anchorElement
+      ? window.getComputedStyle(anchorElement).textAlign
+      : window.getComputedStyle(editorRef.current).textAlign;
     setActiveFormats({
       bold: document.queryCommandState("bold"),
       italic: document.queryCommandState("italic"),
       underline: document.queryCommandState("underline"),
-      alignLeft: document.queryCommandState("justifyLeft"),
-      alignCenter: document.queryCommandState("justifyCenter"),
-      alignRight: document.queryCommandState("justifyRight"),
-      alignJustify: document.queryCommandState("justifyFull"),
+      alignLeft: document.queryCommandState("justifyLeft") || currentAlignment === "left",
+      alignCenter: document.queryCommandState("justifyCenter") || currentAlignment === "center",
+      alignRight: document.queryCommandState("justifyRight") || currentAlignment === "right",
+      alignJustify: document.queryCommandState("justifyFull") || currentAlignment === "justify",
     });
   };
 
@@ -187,8 +198,9 @@ export function RichTextEditor({
     const innerHtml = editorRef.current.innerHTML;
     const serializedFontSize = styleOverride?.fontSize ?? fontSize;
     const serializedLineSpacing = styleOverride?.lineSpacing ?? lineSpacing;
+    const serializedTextAlignment = editorRef.current.style.textAlign || defaultTextAlignment;
     const valueToSave = persistEditorStyles
-      ? `<div data-shorthand-editor-root="true" style="font-size:${serializedFontSize}px;line-height:${serializedLineSpacing}">${innerHtml}</div>`
+      ? `<div data-shorthand-editor-root="true" style="font-size:${serializedFontSize}px;line-height:${serializedLineSpacing}${serializedTextAlignment ? `;text-align:${serializedTextAlignment}` : ""}">${innerHtml}</div>`
       : innerHtml;
     onChange(valueToSave);
     queueMicrotask(() => {

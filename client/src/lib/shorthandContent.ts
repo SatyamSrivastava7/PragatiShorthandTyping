@@ -36,3 +36,28 @@ export function sanitizeShorthandContentHtml(content: string | null | undefined)
     ADD_ATTR: ["data-shorthand-editor-root"],
   });
 }
+
+/**
+ * Give shorthand source a justified fallback without overriding alignments
+ * already set on the editor root or on individual paragraphs.
+ */
+export function withDefaultShorthandAlignment(
+  content: string,
+  alignment: "left" | "center" | "right" | "justify" = "justify",
+): string {
+  const container = document.createElement("div");
+  container.innerHTML = content || "";
+
+  const persistedRoot = container.firstElementChild as HTMLElement | null;
+  if (persistedRoot?.dataset.shorthandEditorRoot === "true") {
+    if (!persistedRoot.style.textAlign) persistedRoot.style.textAlign = alignment;
+    return container.innerHTML;
+  }
+
+  const wrapper = document.createElement("div");
+  wrapper.dataset.shorthandEditorRoot = "true";
+  wrapper.style.textAlign = alignment;
+  while (container.firstChild) wrapper.appendChild(container.firstChild);
+  container.appendChild(wrapper);
+  return container.innerHTML;
+}
