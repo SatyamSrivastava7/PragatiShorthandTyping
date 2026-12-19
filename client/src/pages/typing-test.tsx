@@ -65,6 +65,13 @@ export default function TypingTestPage() {
   useEffect(() => { backspacesRef.current = backspaces; }, [backspaces]);
   useEffect(() => { if (typedText.length > 0) lastNonEmptyTypedTextRef.current = typedText; }, [typedText]);
 
+  const handleTypedTextChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const nextText = event.target.value;
+    typedTextRef.current = nextText;
+    if (nextText.length > 0) lastNonEmptyTypedTextRef.current = nextText;
+    setTypedText(nextText);
+  }, []);
+
   // Timer References
   const originalTextRef = useRef<HTMLDivElement>(null);
   const testShellRef = useRef<HTMLDivElement>(null);
@@ -99,21 +106,11 @@ export default function TypingTestPage() {
   }, [testContent, currentUser]);
 
   const handleSubmit = useCallback(async () => {
-    // Prevent concurrent double-submission (e.g. early-submit button + auto-submit racing).
+    // Validate before locking; failed preconditions must not permanently block retry.
     if (isSubmittingRef.current) return;
-    isSubmittingRef.current = true;
 
-    // Always read from refs so we get the latest typed content,
-    // even when called from the timer interval (avoids stale closure bug).
-    // Fall back to lastNonEmptyTypedTextRef so an accidental "select-all + Backspace"
-    // right before submit doesn't wipe the student's work.
-    const currentTypedText = typedTextRef.current || lastNonEmptyTypedTextRef.current;
-    const currentBackspaces = backspacesRef.current;
-
-    console.log("handleSubmit called", { testContent, currentUser, typedTextLength: currentTypedText.length });
-    
     if (!testContent) {
-      console.error("No test content available");
+      setSubmissionFailed(true);
       toast({
         variant: "destructive",
         title: "Error",
@@ -123,7 +120,7 @@ export default function TypingTestPage() {
     }
     
     if (!currentUser) {
-      console.error("No current user - session may have expired");
+      setSubmissionFailed(true);
       toast({
         variant: "destructive",
         title: "Session Expired",
@@ -132,51 +129,59 @@ export default function TypingTestPage() {
       return;
     }
 
+    // Prevent concurrent double-submission (e.g. manual submit racing with expiry).
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmissionFailed(false);
 
-    let metrics;
-    let result: 'Pass' | 'Fail';
-    let grossSpeed: string | undefined;
-    let netSpeed: string | undefined;
-    let halfMistakes: string | undefined;
-
-    // Process typed text based on test type
-    const storedTypedText =
-      testContent.type === 'typing'
-        ? replaceNewlinesWithParaToken(currentTypedText)
-        : testContent.type === 'shorthand'
-          ? replaceShorthandNewlinesWithParaTokens(currentTypedText)
-          : currentTypedText;
-    
-    // Strip HTML and PARA_TOKEN from both texts for metrics calculation (clean text = no HTML, no PARA_TOKENS)
-    const cleanTestText = testContent.type === "shorthand"
-      ? stripShorthandHtmlForMetrics(testContent.text)
-      : removeParaTokens(stripHtml(testContent.text));
-    const cleanTypedText = testContent.type === "shorthand"
-      ? stripShorthandHtmlForMetrics(storedTypedText)
-      : removeParaTokens(stripHtml(storedTypedText));
-
-    if (testContent.type === 'typing') {
-      metrics = calculateTypingMetrics(cleanTestText, cleanTypedText, testContent.duration, currentBackspaces);
-      // Determine Pass/Fail based on 5% mistake rule
-      const mistakePercentage = metrics.words > 0 ? (metrics.mistakes / metrics.words) * 100 : 0;
-      result = mistakePercentage > 5 ? 'Fail' : 'Pass';
-      grossSpeed = String(metrics.grossSpeed);
-      netSpeed = String(metrics.netSpeed);
-      halfMistakes = String(metrics.halfMistakes ?? 0);
-    } else {
-      metrics = calculateShorthandMetrics(cleanTestText, cleanTypedText, testContent.duration);
-      result = metrics.result;
-      grossSpeed = undefined;
-      netSpeed = undefined;
-      halfMistakes = String(metrics.halfMistakes ?? 0);
-    }
-
     try {
+      // Always read refs for current content. Fall back to the last non-empty
+      // value so an accidental select-all + Backspace just before submit cannot
+      // wipe the attempt.
+      const currentTypedText = typedTextRef.current || lastNonEmptyTypedTextRef.current;
+      const currentBackspaces = backspacesRef.current;
+      console.log("Submitting assessment", {
+        contentId: testContent.id,
+        contentType: testContent.type,
+        typedTextLength: currentTypedText.length,
+      });
+
+      const storedTypedText =
+        testContent.type === 'typing'
+          ? replaceNewlinesWithParaToken(currentTypedText)
+          : testContent.type === 'shorthand'
+            ? replaceShorthandNewlinesWithParaTokens(currentTypedText)
+            : currentTypedText;
+
+      const cleanTestText = testContent.type === "shorthand"
+        ? stripShorthandHtmlForMetrics(testContent.text)
+        : removeParaTokens(stripHtml(testContent.text));
+      const cleanTypedText = testContent.type === "shorthand"
+        ? stripShorthandHtmlForMetrics(storedTypedText)
+        : removeParaTokens(stripHtml(storedTypedText));
+
+      let metrics;
+      let result: 'Pass' | 'Fail';
+      let grossSpeed: string | undefined;
+      let netSpeed: string | undefined;
+      let halfMistakes: string;
+
+      if (testContent.type === 'typing') {
+        metrics = calculateTypingMetrics(cleanTestText, cleanTypedText, testContent.duration, currentBackspaces);
+        const mistakePercentage = metrics.words > 0 ? (metrics.mistakes / metrics.words) * 100 : 0;
+        result = mistakePercentage > 5 ? 'Fail' : 'Pass';
+        grossSpeed = String(metrics.grossSpeed);
+        netSpeed = String(metrics.netSpeed);
+        halfMistakes = String(metrics.halfMistakes ?? 0);
+      } else {
+        metrics = calculateShorthandMetrics(cleanTestText, cleanTypedText, testContent.duration);
+        result = metrics.result;
+        halfMistakes = String(metrics.halfMistakes ?? 0);
+      }
+
       await createResult({
         contentId: testContent.id,
-        // Save processed typed text (newlines -> paragraph token)
+        // Save presentation paragraph markers; the server strips them for scoring.
         typedText: storedTypedText,
         words: metrics.words,
         time: testContent.duration,
@@ -209,7 +214,6 @@ export default function TypingTestPage() {
       setIsSubmitting(false);
       isSubmittingRef.current = false;
     }
-  // typedText and backspaces intentionally omitted — read from refs instead to avoid stale closures
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [testContent, currentUser, createResult, toast]);
 
@@ -332,7 +336,9 @@ export default function TypingTestPage() {
     
     // Track backspaces for all test types
     if (e.key === 'Backspace') {
-      setBackspaceCount(prev => prev + 1);
+      const nextBackspaces = backspacesRef.current + 1;
+      backspacesRef.current = nextBackspaces;
+      setBackspaceCount(nextBackspaces);
     }
     
     // Typing test specific restrictions
@@ -783,7 +789,7 @@ export default function TypingTestPage() {
              <Textarea
               id="typing-area"
               value={typedText}
-              onChange={(e) => setTypedText(e.target.value)}
+               onChange={handleTypedTextChange}
               onKeyDown={handleKeyDown}
               onSelect={handleSelect}
               onClick={handleClick}

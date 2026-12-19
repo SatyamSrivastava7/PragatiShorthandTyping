@@ -28,13 +28,14 @@ export function getAssessmentElapsedDelta(
     safeMonotonicDelta * 0.1,
   );
 
-  // Use wall time for elapsed duration so the countdown stays aligned with a
-  // stopwatch even on devices where the high-resolution clock runs at a
-  // different rate. Ignore abrupt wall-clock edits by falling back to the
-  // monotonic delta for that sample.
-  return Math.abs(wallDelta - monotonicDelta) > discontinuityTolerance
-    ? safeMonotonicDelta
-    : safeWallDelta;
+  // A large one-sample mismatch indicates a wall-clock adjustment, so use the
+  // monotonic clock for that sample. For gradual rate drift, use the slower
+  // elapsed delta: this avoids submitting before the configured duration when
+  // either local clock runs fast relative to the other.
+  if (Math.abs(wallDelta - monotonicDelta) > discontinuityTolerance) {
+    return safeMonotonicDelta;
+  }
+  return Math.min(safeWallDelta, safeMonotonicDelta);
 }
 
 /**
