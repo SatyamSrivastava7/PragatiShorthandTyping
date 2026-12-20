@@ -27,7 +27,7 @@ Legacy test types (typing, shorthand, allahabad-hc, pitman) compute mistakes via
 
 **Why:** Admin formatting must survive upload, editing, assessment, and result views without adding words or mistakes.
 
-**How to apply:** Keep formatted source separate from clean scoring snapshots. Preserve each shorthand Enter as a display break, including repeated blank paragraphs; remove all markers before metrics. Sanitize rich HTML before rendering and do not change scoring rules to adjust presentation.
+**How to apply:** Keep formatted source separate from clean scoring snapshots. Preserve each shorthand Enter as a display break, including repeated blank paragraphs; remove all markers before metrics. Sanitize rich HTML before rendering and do not change scoring rules to adjust presentation. For Word HTML paste, normalize literal source newlines inside text nodes to spaces while preserving semantic blocks, explicit `<br>` elements, tabs, spaces, and inline formatting; otherwise `white-space: pre-wrap` can turn clipboard source wrapping into visible line breaks.
 
 **Rule:** New or edited shorthand source defaults to justified alignment unless the admin has set a different alignment.
 

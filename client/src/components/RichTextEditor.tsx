@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import DOMPurify from "dompurify";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -258,6 +259,31 @@ export function RichTextEditor({
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     if (customOnPaste) {
       customOnPaste(e);
+      if (e.defaultPrevented) return;
+    }
+
+    // Word's HTML clipboard can contain literal source newlines between text
+    // fragments. With shorthand's pre-wrap styling those become visible hard
+    // line breaks and split lines that should wrap and justify naturally.
+    // Keep semantic blocks, <br> elements, tabs, spaces, and inline formatting.
+    if (persistEditorStyles) {
+      const clipboardHtml = e.clipboardData.getData("text/html");
+      if (!clipboardHtml) return;
+
+      e.preventDefault();
+      const fragment = document.createElement("div");
+      fragment.innerHTML = DOMPurify.sanitize(clipboardHtml);
+      const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        node.nodeValue = node.nodeValue?.replace(/\r\n?|\n/g, " ") ?? "";
+        node = walker.nextNode();
+      }
+
+      document.execCommand("insertHTML", false, fragment.innerHTML);
+      syncEditorValue();
+      rememberSelection();
+      updateActiveFormats();
     }
   };
 
