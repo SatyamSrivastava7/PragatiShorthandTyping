@@ -56,6 +56,13 @@ export default function PitmanTestPage() {
   useEffect(() => { backspacesRef.current = backspaces; }, [backspaces]);
   useEffect(() => { if (typedText.length > 0) lastNonEmptyTypedTextRef.current = typedText; }, [typedText]);
 
+  const handleTypedTextChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const nextText = event.target.value;
+    typedTextRef.current = nextText;
+    if (nextText.length > 0) lastNonEmptyTypedTextRef.current = nextText;
+    setTypedText(nextText);
+  }, []);
+
   useEffect(() => {
     if (testContent) {
       // Generate blob URL from pdfFile (base64 encoded PDF)
@@ -126,19 +133,10 @@ export default function PitmanTestPage() {
   const handleSubmit = useCallback(async () => {
     // Prevent concurrent double-submission (e.g. early-submit button + auto-submit racing).
     if (isSubmittingRef.current) return;
-    isSubmittingRef.current = true;
-
-    // Always read from refs so we get the latest typed content,
-    // even when called from the timer interval (avoids stale closure bug).
-    // Fall back to lastNonEmptyTypedTextRef so an accidental "select-all + Backspace"
-    // right before submit doesn't wipe the student's work.
-    const currentTypedText = typedTextRef.current || lastNonEmptyTypedTextRef.current;
-    const currentBackspaces = backspacesRef.current;
-
-    console.log("handleSubmit called", { testContent, currentUser, typedTextLength: currentTypedText.length });
     
     if (!testContent) {
       console.error("No test content available");
+      setSubmissionFailed(true);
       toast({
         variant: "destructive",
         title: "Error",
@@ -149,6 +147,7 @@ export default function PitmanTestPage() {
     
     if (!currentUser) {
       console.error("No current user - session may have expired");
+      setSubmissionFailed(true);
       toast({
         variant: "destructive",
         title: "Session Expired",
@@ -157,24 +156,25 @@ export default function PitmanTestPage() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmissionFailed(false);
 
-    let metrics;
-    let result: 'Pass' | 'Fail';
-
-    // Process typed text the same way as shorthand tests - replace newlines with paragraph token
-    const storedTypedText = replaceNewlinesWithParaToken(currentTypedText);
-    
-    // Strip HTML from test content and PARA_TOKEN from both texts for metrics calculation only
-    const cleanTestText = stripHtml(testContent.text).replace(new RegExp(PARA_TOKEN, 'g'), '');
-    const cleanTypedText = storedTypedText.replace(new RegExp(PARA_TOKEN, 'g'), '');
-
-    // For Pitman tests, use shorthand metrics calculation
-    metrics = calculateShorthandMetrics(cleanTestText, cleanTypedText, testContent.duration);
-    result = metrics.result;
-
     try {
+      // Read refs for the latest text, including a keystroke immediately before
+      // the timer expires. Preserve the last non-empty attempt as a safety net.
+      const currentTypedText = typedTextRef.current || lastNonEmptyTypedTextRef.current;
+      const currentBackspaces = backspacesRef.current;
+      console.log("Submitting Pitman assessment", {
+        contentId: testContent.id,
+        typedTextLength: currentTypedText.length,
+      });
+
+      const storedTypedText = replaceNewlinesWithParaToken(currentTypedText);
+      const cleanTestText = stripHtml(testContent.text).replace(new RegExp(PARA_TOKEN, 'g'), '');
+      const cleanTypedText = storedTypedText.replace(new RegExp(PARA_TOKEN, 'g'), '');
+      const metrics = calculateShorthandMetrics(cleanTestText, cleanTypedText, testContent.duration);
+
       await createResult({
         contentId: testContent.id,
         typedText: storedTypedText,
@@ -185,7 +185,7 @@ export default function PitmanTestPage() {
         backspaces: currentBackspaces,
         grossSpeed: undefined,
         netSpeed: undefined,
-        result: result,
+        result: metrics.result,
       });
 
       toast({
@@ -456,7 +456,7 @@ export default function PitmanTestPage() {
             <Textarea
               id="pitman-typing-area"
               value={typedText}
-              onChange={(e) => setTypedText(e.target.value)}
+              onChange={handleTypedTextChange}
               onKeyDown={handleKeyDown}
               disabled={!isActive}
               className={cn(
